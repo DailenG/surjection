@@ -195,7 +195,7 @@ there is refused with `leak_detected`.
 it), and an alias that doesn't resolve gets **Enter value into keyring**,
 **Choose a 1Password item** and **Use environment variable** on its row.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../media/secrets-checklist.dark.webp"><img src="../media/secrets-checklist.light.webp" alt="The Secrets checklist: GITHUB_TOKEN and SENTRY_TOKEN resolved, LINEAR_API_KEY missing and blocking the apply, with Enter value into keyring selected and an empty Value field." width="1060" height="621"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../media/secrets-checklist.dark.webp"><img src="../media/secrets-checklist.light.webp" alt="The Secrets checklist: GITHUB_TOKEN and SENTRY_TOKEN resolved, LINEAR_API_KEY missing and blocking the apply, with Enter value into keyring selected and an empty Value field." width="1060" height="622"></picture>
 
 ## Move an alias to another place
 

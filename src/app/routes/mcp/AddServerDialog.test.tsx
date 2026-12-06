@@ -3,7 +3,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { errorMessage, t } from "@/i18n/en";
 import type { AddressCheck, AnalyzedInput, ClientInfo, ConvertedServer, PastedSecrets, ServerDraft } from "@/ipc/bindings";
-import { mockIpcError, ok, type MockTransportOptions } from "@/test/mockTransport";
+import { MOCK_CHANGE, mockIpcError, ok, type MockTransportOptions } from "@/test/mockTransport";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { AddServerDialog, type AddServerDialogProps } from "./AddServerDialog";
 
@@ -384,10 +384,12 @@ describe("AddServerDialog: a pasted snippet", () => {
     expect(laterSecrets.choices).toEqual([{ index: 0, alias: "N8N_MCP_AUTHORIZATION", target: null }]);
   });
 
-  it("on Windows, can also set the pasted value as a user variable without it reaching the form", async () => {
+  it("on Windows, can also set the pasted value as a user variable without it reaching the form, and says when Windows was not told", async () => {
+    const broadcastFailed = "Windows was not told about N8N_TOKEN; programs see it after you sign out and back in";
     const env = await pasteN8n({
       secretsOverview: async () =>
         ok({ aliases: [], undefined: [], environment: null, opAccount: null, serviceAccountSet: false, userEnvSupported: true }),
+      savePastedServer: async () => ok({ ...MOCK_CHANGE, warnings: [{ code: "io_error", message: broadcastFailed }] }),
     });
     await env.choose("Environment variable");
     await env.user.type(within(env.group).getByLabelText(`Environment variable for ${FIELD}`), "N8N_TOKEN");
@@ -402,6 +404,8 @@ describe("AddServerDialog: a pasted snippet", () => {
       server: 0,
       choices: [{ index: 0, alias: "N8N_MCP_AUTHORIZATION", target: { kind: "env", name: "N8N_TOKEN", userVariable: true } }],
     });
+    // Saved; the failed broadcast is its own error notice.
+    expect((await screen.findByText(broadcastFailed)).closest('[role="alert"]')).not.toBeNull();
   });
 
   it("offers no user variable where the machine has none", async () => {

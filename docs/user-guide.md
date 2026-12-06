@@ -776,7 +776,7 @@ nothing and fails with `host_waiting` (exit code 4). It exits 0 when the
 server answered (OAuth, token or open) and 1 when it could not be reached
 or answered unexpectedly; `--json` prints the result.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="media/address-checks.dark.webp"><img src="media/address-checks.light.webp" alt="Settings, Address checks: mcp.linear.app Allowed and intranet.example.test Not allowed, each with Forget." width="1062" height="256"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="media/address-checks.dark.webp"><img src="media/address-checks.light.webp" alt="Settings, Address checks: mcp.linear.app Allowed and intranet.example.test Not allowed, each with Forget." width="1062" height="257"></picture>
 
 A remote server's details on the MCP page have a **Sign-in** section: for
 each client the server is enabled in, how that client signs in (**Sign-in
@@ -1179,7 +1179,7 @@ In the app: **Settings > Secrets** (providers, aliases with **Used by**,
 **Check all**, the Secrets checklist, **Map a 1Password Environment…**, the
 1Password account and service account token).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="media/secrets-providers.dark.webp"><img src="media/secrets-providers.light.webp" alt="Settings, Secrets: the three providers marked Available, the 1Password service account and account, and the aliases with their references." width="1062" height="772"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="media/secrets-providers.dark.webp"><img src="media/secrets-providers.light.webp" alt="Settings, Secrets: the three providers marked Available, the 1Password service account and account, and the aliases with their references, one of them set as a Windows user variable with Remove user variable, the others with Set as user variable." width="1062" height="841"></picture>
 
 **Secret delivery.** Each server has a delivery mode, set in its dialog
 under **More options > Secret delivery** (`[delivery] mode` in the server

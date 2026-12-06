@@ -66,13 +66,15 @@ works offline.
   `state/user-env.json` (machine-local, never in the store, never the
   value). The value comes from stdin, a masked field, an import or paste,
   or the keyring, never from 1Password, and never crosses IPC back to the
-  app. Nothing is set on apply, pull or restore, and a variable Surjection
-  didn't set is replaced only when you confirm. Removing deletes the
-  variable only while it still holds that value. Crash dumps, backups and
-  images taken while it was set keep it. Surjection's core library (shared
-  by the app and the CLI) has its only `unsafe` code there (the registry
-  calls and the broadcast, in `secrets/user_env/windows.rs`); a test fails
-  on `unsafe` anywhere else.
+  app. Nothing is set on apply, pull or restore. A variable Surjection
+  didn't set, or a name already set system-wide or inherited, is replaced
+  only when you confirm. If the change it belongs to fails (an import or
+  paste that stops partway), the variable is taken back out. Removing
+  deletes the variable only while it still holds that value. Crash dumps,
+  backups and images taken while it was set keep it. Surjection's core
+  library (shared by the app and the CLI) has its only `unsafe` code there
+  (the registry calls and the broadcast, in `secrets/user_env/windows.rs`);
+  a test fails on `unsafe` anywhere else.
 - **Missing secrets block, never blank.** A server whose secret does not
   resolve on this machine is reported as blocked for the clients that need
   it instead of being written with an empty value.

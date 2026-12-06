@@ -383,10 +383,13 @@ describe("MCP import", () => {
     ]);
   });
 
-  it("on Windows, can also set an imported value as a user variable", async () => {
+  it("on Windows, can also set an imported value as a user variable, and says when Windows was not told", async () => {
+    const broadcastFailed = "Windows was not told about GH_TOKEN; programs see it after you sign out and back in";
     const { user, transport } = renderSection([GITHUB], {
       secretsOverview: async () =>
         ok({ aliases: [], undefined: [], environment: null, opAccount: null, serviceAccountSet: false, userEnvSupported: true }),
+      applyImport: async () =>
+        ok({ ...APPLIED, change: { ...MOCK_CHANGE, warnings: [{ code: "io_error", message: broadcastFailed }] } }),
     });
     const card = await screen.findByRole("article", { name: "github" });
     await user.click(within(card).getByRole("combobox", { name: "Destination of github env.GITHUB_TOKEN" }));
@@ -407,6 +410,8 @@ describe("MCP import", () => {
     expect(sentChoices(transport).secrets).toEqual([
       { name: "github", field: "env.GITHUB_TOKEN", target: { kind: "env", name: "GH_TOKEN", userVariable: true } },
     ]);
+    // The import itself succeeded; the failed broadcast is its own error notice.
+    expect((await screen.findByText(broadcastFailed)).closest('[role="alert"]')).not.toBeNull();
   });
 
   it("leaves a server out when its secret is set to Skip this server", async () => {

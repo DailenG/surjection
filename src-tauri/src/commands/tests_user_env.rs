@@ -30,6 +30,9 @@ fn no_value(json: &str) {
     assert!(!json.contains(VALUE), "the value crossed IPC: {json}");
 }
 
+// The app refuses Set and Remove before anything else off Windows (see
+// `settings_refuses_a_user_variable_off_windows`), so these two run there only.
+#[cfg(windows)]
 #[test]
 fn set_and_remove_a_user_variable_from_settings() {
     let fx = with_alias();
@@ -52,7 +55,7 @@ fn set_and_remove_a_user_variable_from_settings() {
     let row = &overview.aliases[0];
     assert_eq!(row.user_variable.as_deref(), Some("GITHUB_TOKEN"));
     assert_eq!(row.reference, "env:GITHUB_TOKEN");
-    assert_eq!(overview.user_env_supported, cfg!(windows));
+    assert!(overview.user_env_supported);
 
     // Check all reads the user environment for it, not the app's own.
     let checks = secrets::check(&fx.core, &["GITHUB_PAT".to_owned()]).unwrap();
@@ -72,6 +75,7 @@ fn set_and_remove_a_user_variable_from_settings() {
     );
 }
 
+#[cfg(windows)]
 #[test]
 fn a_foreign_variable_asks_first_and_the_error_holds_no_value() {
     let fx = with_alias();
@@ -88,6 +92,20 @@ fn a_foreign_variable_asks_first_and_the_error_holds_no_value() {
         secrets::set_user_variable(&fx.core, "GITHUB_PAT", None, Some(VALUE), false, true).unwrap();
     assert!(set.replaced);
     assert_eq!(fx.user_env.peek("GITHUB_PAT").as_deref(), Some(VALUE));
+}
+
+#[cfg(not(windows))]
+#[test]
+fn settings_refuses_a_user_variable_off_windows() {
+    let fx = with_alias();
+    assert!(!secrets::overview(&fx.core).unwrap().user_env_supported);
+    let err = secrets::set_user_variable(&fx.core, "GITHUB_PAT", None, Some(VALUE), false, true)
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::NotSupportedOnOs);
+    no_value(&serde_json::to_string(&err).unwrap());
+    assert!(fx.user_env.peek("GITHUB_PAT").is_none());
+    let err = secrets::remove_user_variable(&fx.core, "GITHUB_PAT", true, true).unwrap_err();
+    assert_eq!(err.code, ErrorCode::NotSupportedOnOs);
 }
 
 #[test]

@@ -14,6 +14,18 @@ command keeps working.
 
 ## [Unreleased]
 
+### Added
+
+- **Windows: set a secret alias as a user environment variable, and
+  remove it again**, from Settings > Secrets (**Set as user variable...**,
+  **Remove user variable**), from Import and paste (**Also set it as a
+  Windows user variable**), or with `surject secrets user-env
+  set|remove|ls`. Surjection writes `HKCU\Environment` as plain text,
+  records only a keyed hash of the value, never replaces a variable it
+  didn't set without asking, and removes one only while it still holds
+  the value it wrote. Programs started afterwards see it; restart open
+  clients. ([#58](https://github.com/DailenG/surjection/issues/58))
+
 ### Changed
 
 - **Auto delivery never writes a variable's value into a client file.**
@@ -52,6 +64,11 @@ command keeps working.
   environment variables (the path that works for remote servers in every
   client), and 1Password (optional, on its own page). `surject env
   --export` is documented as printing statements only.
+- **Variables Surjection set are checked where they live.** Check all and
+  `surject secrets check` read the user variables Surjection set from the
+  registry, so no restart is needed for those; Stop managing (`surject
+  eject`) lists them; setting a name that is already set system-wide or
+  inherited asks first.
 
 ### Fixed
 
@@ -60,12 +77,17 @@ command keeps working.
   lists that variable in `env_vars`, so Codex passes it to the server
   ([#57](https://github.com/DailenG/surjection/issues/57)); Eject drops
   that extra forward again.
+- A user variable written during an import or paste that then fails is
+  taken back out.
 
 ### Internal
 
 - A "macOS app" workflow (run by hand or weekly) builds the Apple Silicon
   app, starts it against a throwaway data folder, and uploads the app, a
   screenshot and logs. First run: the app starts and loads its pages.
+- The workspace lint is now `unsafe_code = "deny"`. Only
+  `crates/surjection-core/src/secrets/user_env/windows.rs` (the registry
+  calls and the broadcast) may use `unsafe`, and a test enforces it.
 
 ## [1.3.0] - 2026-12-04
 
