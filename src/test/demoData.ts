@@ -351,7 +351,7 @@ function checkAddress(url: string): AddressCheck {
 
 /** How each client signs in to a remote server (the backend's `adapters/sign_in.rs` table). */
 function signInFor(serverId: string, client: ClientInfo): ClientSignIn {
-  const base = { client: client.id, clientName: client.name };
+  const base = { client: client.id, clientName: client.name, terminal: false };
   switch (client.id) {
     case "codex":
       return {
@@ -370,6 +370,7 @@ function signInFor(serverId: string, client: ClientInfo): ClientSignIn {
         steps: `Run \`claude mcp login ${serverId}\` in a terminal, or type /mcp in a Claude Code session, pick ${serverId} and choose Authenticate. It opens your browser to sign in.`,
         docsUrl: "https://code.claude.com/docs/en/mcp",
         verified: true,
+        terminal: true,
       };
     case "opencode":
       return {

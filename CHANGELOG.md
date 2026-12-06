@@ -79,6 +79,14 @@ command keeps working.
   that extra forward again.
 - A user variable written during an import or paste that then fails is
   taken back out.
+- **Sign in with Claude Code** opened nothing: Claude Code's `claude mcp
+  login` quits at once without a terminal, and the app ran it in the
+  background. On Windows it now opens in a window of its own (the browser
+  opens as before, and the window closes when the sign-in is done); on
+  macOS and Linux the app shows the command to run in a terminal. A
+  sign-in command that fails within a few seconds, for any client, is
+  now reported with the command to run, instead of "Finish it in your
+  browser".
 
 ### Internal
 

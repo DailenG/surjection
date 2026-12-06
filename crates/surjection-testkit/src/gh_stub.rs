@@ -11,6 +11,10 @@
 //! - `repo create <name> --private`: prints
 //!   `https://github.com/<user>/<name>`; a name created before fails with
 //!   "already exists". Anything without `--private` is refused.
+//! - `mcp login <name>` (installed as a client's CLI for its login
+//!   command): waits 10 s as a login waits for the browser, then exits 0;
+//!   for the name `quits` it fails at once (exit 1), as a client that
+//!   refuses to run.
 
 use std::path::{Path, PathBuf};
 

@@ -41,7 +41,11 @@ export function SignInSection({ serverId, name }: { serverId: string; name: stri
         <>
           <p>{t("mcp.signIn.confirm.body", { client: entry.clientName, name })}</p>
           <pre className="mcp-sign-in__command">{entry.command}</pre>
-          <p className="catalog-muted">{t("mcp.signIn.confirm.noSecrets")}</p>
+          <p className="catalog-muted">
+            {entry.terminal
+              ? t("mcp.signIn.confirm.terminal", { client: entry.clientName })
+              : t("mcp.signIn.confirm.noSecrets")}
+          </p>
         </>
       ),
       confirmLabel: t("mcp.signIn.confirm.run"),
@@ -55,7 +59,12 @@ export function SignInSection({ serverId, name }: { serverId: string; name: stri
       const run = unwrap(await commands.runClientSignIn(serverId, entry.client));
       notify(
         run.started
-          ? { tone: "success", message: t("mcp.signIn.started", { client: entry.clientName }) }
+          ? {
+              tone: "success",
+              message: t(entry.terminal ? "mcp.signIn.startedTerminal" : "mcp.signIn.started", {
+                client: entry.clientName,
+              }),
+            }
           : { tone: "error", message: t("mcp.signIn.notStarted", { client: entry.clientName, detail: run.detail }) },
       );
     } catch (failure) {

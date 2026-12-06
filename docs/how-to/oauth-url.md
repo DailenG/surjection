@@ -96,7 +96,7 @@ in once in each client.
    | Client | How it signs in |
    |---|---|
    | Codex | **Sign in with Codex** runs `codex mcp login <id>`; it opens the browser. In the ChatGPT desktop app, **Settings > MCP servers** shows **Authenticate** for a server that needs it ([Codex docs](https://developers.openai.com/codex/mcp)). |
-   | Claude Code | **Sign in with Claude Code** runs `claude mcp login <id>`. Or, in a session, run `/mcp`, select the server and choose **Authenticate**. `claude mcp list` shows "Needs authentication" until then ([Claude Code docs](https://code.claude.com/docs/en/mcp)). |
+   | Claude Code | **Sign in with Claude Code** runs `claude mcp login <id>` in a window of its own on Windows (Claude Code's login needs a terminal; the window closes when you are signed in). On macOS and Linux, run that command in a terminal. Or, in a session, run `/mcp`, select the server and choose **Authenticate**. `claude mcp list` shows "Needs authentication" until then ([Claude Code docs](https://code.claude.com/docs/en/mcp)). |
    | OpenCode | **Sign in with OpenCode** runs `opencode mcp auth <id>`; or open `/mcps` in OpenCode and authenticate the server ([OpenCode docs](https://opencode.ai/docs/mcp-servers/)). |
    | Gemini CLI | In a session, run `/mcp auth <id>`; it opens the browser ([Gemini CLI docs](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md)). |
    | omp | Run `/mcp reauth <id>` in omp; it opens the sign-in page and keeps the credential with your other sign-ins, not in `mcp.json` ([omp docs](https://omp.sh/docs/mcp#sign-in-with-oauth)). The app shows this client as **Not verified**. |

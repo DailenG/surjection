@@ -786,10 +786,14 @@ not confirmed against that documentation are marked **Not verified**.
 For Codex, Claude Code and OpenCode, **Sign in with *client*** runs the
 client's own login command (`codex mcp login <id>`, `claude mcp login
 <id>`, `opencode mcp auth <id>`) after a confirmation that shows the
-exact command. It runs in the background without a console window, gets
-no token or password from Surjection, and opens the client's sign-in in
-your browser. Surjection never holds the OAuth tokens: each client keeps
-its own. A walkthrough is in
+exact command. It runs in the background without a console window,
+except Claude Code's, which needs a terminal: on Windows it opens in a
+window of its own that closes when the sign-in is done, and on macOS and
+Linux the app shows the command to run in a terminal instead of the
+button. The command gets no token or password from Surjection and opens
+the client's sign-in in your browser. A command that fails right away is
+reported, with the command to run in a terminal. Surjection never holds
+the OAuth tokens: each client keeps its own. A walkthrough is in
 [Add a remote MCP server that signs in with OAuth](how-to/oauth-url.md).
 
 Change a server with `surject server edit <ID>`. The options of `add`

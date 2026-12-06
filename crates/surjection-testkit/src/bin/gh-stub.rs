@@ -100,6 +100,14 @@ fn main() -> ExitCode {
             println!("https://github.com/{full}");
             ExitCode::SUCCESS
         }
+        ["mcp", "login", name] => {
+            if *name == "quits" {
+                eprintln!("gh-stub: stdin isn't a terminal");
+                return ExitCode::from(1);
+            }
+            std::thread::sleep(Duration::from_secs(10));
+            ExitCode::SUCCESS
+        }
         _ => {
             eprintln!("gh-stub: unsupported call: {}", args.join(" "));
             ExitCode::from(2)

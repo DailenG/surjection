@@ -27,6 +27,7 @@ const STEPS: ClientSignIn[] = [
     steps: "Run the login command; Codex opens the sign-in in your browser.",
     docsUrl: "https://developers.openai.com/codex/mcp",
     verified: true,
+    terminal: false,
   },
   {
     client: "claude-code",
@@ -36,8 +37,20 @@ const STEPS: ClientSignIn[] = [
     steps: "In Claude Code, run /mcp and pick weather to sign in.",
     docsUrl: null,
     verified: false,
+    terminal: false,
   },
 ];
+
+const CLAUDE_TERMINAL: ClientSignIn = {
+  client: "claude-code",
+  clientName: "Claude Code",
+  kind: "command",
+  command: "claude mcp login weather",
+  steps: "Run `claude mcp login weather` in a terminal.",
+  docsUrl: "https://code.claude.com/docs/en/mcp",
+  verified: true,
+  terminal: true,
+};
 
 function renderSection(runClientSignIn = vi.fn(async () => ok({ started: true, detail: "" }))) {
   const view = renderWithProviders(<SignInSection serverId="weather" name="Weather" />, {
@@ -78,6 +91,19 @@ describe("SignInSection", () => {
     expect(
       await screen.findByText(t("mcp.signIn.notStarted", { client: "Codex", detail: "codex is not on PATH" })),
     ).toBeInTheDocument();
+  });
+
+  it("says a client that needs a terminal opens in a window of its own", async () => {
+    const runClientSignIn = vi.fn(async () => ok({ started: true, detail: "" }));
+    const { user } = renderWithProviders(<SignInSection serverId="weather" name="Weather" />, {
+      commands: { clientSignIn: async () => ok([CLAUDE_TERMINAL]), runClientSignIn },
+    });
+    await user.click(await screen.findByRole("button", { name: t("mcp.signIn.run", { client: "Claude Code" }) }));
+    const ask = await screen.findByRole("alertdialog", { name: t("mcp.signIn.confirm.title", { client: "Claude Code" }) });
+    expect(within(ask).getByText(t("mcp.signIn.confirm.terminal", { client: "Claude Code" }))).toBeInTheDocument();
+    expect(within(ask).queryByText(t("mcp.signIn.confirm.noSecrets"))).toBeNull();
+    await user.click(within(ask).getByRole("button", { name: t("mcp.signIn.confirm.run") }));
+    expect(await screen.findByText(t("mcp.signIn.startedTerminal", { client: "Claude Code" }))).toBeInTheDocument();
   });
 
   it("follows the server's clients: a store change refetches the steps", async () => {

@@ -190,6 +190,9 @@ pub struct ClientSignIn {
     pub docs_url: Option<String>,
     /// The command and steps come from the client's documentation.
     pub verified: bool,
+    /// The command opens in a console window of its own (it needs a
+    /// terminal); otherwise it runs in the background.
+    pub terminal: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -394,8 +397,8 @@ pub fn sign_ins(core: &Core, id: &str) -> CmdResult<Vec<ClientSignIn>> {
         .filter_map(|client| adapter(client))
         .map(|spec| {
             let name = native_name(&server, spec.id);
-            let how = SignIn::for_entry(spec, &name);
             let os = core.os();
+            let how = SignIn::for_entry(spec, &name, os);
             ClientSignIn {
                 client: spec.id.to_owned(),
                 client_name: spec.display_name.to_owned(),
@@ -405,6 +408,7 @@ pub fn sign_ins(core: &Core, id: &str) -> CmdResult<Vec<ClientSignIn>> {
                 steps: how.steps_for(spec.display_name, &name, os),
                 docs_url: how.docs_url.map(str::to_owned),
                 verified: how.verified,
+                terminal: how.terminal && how.kind == CoreSignInKind::Command,
             }
         })
         .collect())
@@ -412,7 +416,7 @@ pub fn sign_ins(core: &Core, id: &str) -> CmdResult<Vec<ClientSignIn>> {
 
 /// Starts `client`'s login command for remote server `id` (see
 /// [`sign_in::start`]); `started: false` with the reason when the client
-/// has none here or its program is not on `PATH`.
+/// has none here, its program is not on `PATH`, or it failed at once.
 pub fn run_sign_in(core: &Core, id: &str, client: &str) -> CmdResult<RunSignIn> {
     let Some((server, clients)) = remote_server(core, id)? else {
         return Ok(RunSignIn {
@@ -436,12 +440,26 @@ pub fn run_sign_in(core: &Core, id: &str, client: &str) -> CmdResult<RunSignIn> 
         &name,
         sign_in::SIGN_IN_TIMEOUT,
     ) {
-        Ok(started) => Ok(RunSignIn {
-            started: true,
-            detail: format!(
-                "Started `{}`. Finish signing in in your browser.",
-                started.command_line
-            ),
+        Ok(started) => Ok(match started.failed {
+            Some(outcome) => RunSignIn {
+                started: false,
+                detail: format!(
+                    "`{}` stopped right away ({outcome}); run it in a terminal to see why",
+                    started.command_line
+                ),
+            },
+            None => RunSignIn {
+                started: true,
+                detail: format!(
+                    "Started `{}`{}. Finish signing in in your browser.",
+                    started.command_line,
+                    if started.in_console {
+                        " in a window of its own"
+                    } else {
+                        ""
+                    }
+                ),
+            },
         }),
         Err(err) if err.code() == ErrorCode::NotFound => Ok(RunSignIn {
             started: false,

@@ -61,6 +61,10 @@ pub struct SignIn {
     pub docs_url: Option<&'static str>,
     /// `command` and `steps` are confirmed by `docs_url`.
     pub verified: bool,
+    /// `command` refuses to run without an interactive terminal. On
+    /// Windows the app starts it in a console window of its own; elsewhere
+    /// it is shown as a step to run in a terminal.
+    pub terminal: bool,
 }
 
 impl SignIn {
@@ -72,6 +76,7 @@ impl SignIn {
                 first connects to {name}. See its documentation.",
         docs_url: None,
         verified: false,
+        terminal: false,
     };
 
     /// A client that runs no remote servers.
@@ -81,6 +86,7 @@ impl SignIn {
         steps: "{client} does not run remote servers, so it cannot sign in to {name}.",
         docs_url: None,
         verified: false,
+        terminal: false,
     };
 
     /// The sign-in of `spec`'s client: its own, or [`SignIn::NO_REMOTE`]
@@ -107,12 +113,15 @@ impl SignIn {
         })
     }
 
-    /// [`SignIn::for_spec`] for entry `name`: a command Surjection would
-    /// refuse to run with that name ([`runnable_name`]) is shown as a step
-    /// to run by hand ([`SignInKind::InClient`]).
-    pub fn for_entry(spec: &AdapterSpec, name: &str) -> Self {
+    /// [`SignIn::for_spec`] for entry `name` on `os`: a command Surjection
+    /// would refuse to run with that name ([`runnable_name`]), or one that
+    /// needs a terminal off Windows ([`SignIn::terminal`]), is shown as a
+    /// step to run by hand ([`SignInKind::InClient`]).
+    pub fn for_entry(spec: &AdapterSpec, name: &str, os: Os) -> Self {
         let mut sign_in = Self::for_spec(spec);
-        if sign_in.kind == SignInKind::Command && !runnable_name(name) {
+        if sign_in.kind == SignInKind::Command
+            && (!runnable_name(name) || (sign_in.terminal && os != Os::Windows))
+        {
             sign_in.kind = SignInKind::InClient;
         }
         sign_in
@@ -184,12 +193,16 @@ pub const CODEX: SignIn = SignIn {
     steps: "Run `codex mcp login {name}` in a terminal. It opens your browser to sign in.",
     docs_url: Some("https://developers.openai.com/codex/mcp"),
     verified: true,
+    terminal: false,
 };
 
 /// Claude Code: `claude mcp login <name>` runs a configured server's OAuth
 /// flow from the shell; `/mcp` in a session does the same. Source:
 /// "Authenticate from the command line"
-/// (<https://code.claude.com/docs/en/mcp>, read 2026-12-03).
+/// (<https://code.claude.com/docs/en/mcp>, read 2026-12-03). It quits at
+/// once when stdin is not a terminal ("stdin isn't a terminal, so
+/// authentication can't be completed here"; anthropics/claude-code#90906
+/// and #111455, read 2026-12-06), so it needs one: [`SignIn::terminal`].
 pub const CLAUDE_CODE: SignIn = SignIn {
     kind: SignInKind::Command,
     command: Some(&["claude", "mcp", "login", "{name}"]),
@@ -197,6 +210,7 @@ pub const CLAUDE_CODE: SignIn = SignIn {
             pick {name} and choose Authenticate. It opens your browser to sign in.",
     docs_url: Some("https://code.claude.com/docs/en/mcp"),
     verified: true,
+    terminal: true,
 };
 
 /// OpenCode: `opencode mcp auth <name>` (or `/mcps` in the app). Source:
@@ -209,6 +223,7 @@ pub const OPENCODE: SignIn = SignIn {
             authenticate {name}. It opens your browser to sign in.",
     docs_url: Some("https://opencode.ai/docs/mcp-servers/"),
     verified: true,
+    terminal: false,
 };
 
 /// Gemini CLI: `/mcp auth <serverName>` inside a session. Source: "Use the
@@ -223,6 +238,7 @@ pub const GEMINI: SignIn = SignIn {
         "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
     ),
     verified: true,
+    terminal: false,
 };
 
 /// Claude Desktop reads only local (stdio) servers from its config file;
@@ -235,11 +251,17 @@ pub const CLAUDE_DESKTOP: SignIn = SignIn {
             as a custom connector in its settings (Connectors), then connect to sign in.",
     docs_url: None,
     verified: false,
+    terminal: false,
 };
 
 /// How long a started login is waited for (the user signs in in the
 /// browser) before it is stopped.
 pub const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+
+/// How long [`start`] watches a started login before it returns: one that
+/// failed within this time (a client that refused to run, for example
+/// without a terminal) is reported instead of left to fail unseen.
+pub const START_CHECK: Duration = Duration::from_secs(3);
 
 /// A started login command.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -248,15 +270,26 @@ pub struct StartedSignIn {
     pub program: PathBuf,
     /// The command as a person types it (`codex mcp login n8n`).
     pub command_line: String,
+    /// It runs in a console window of its own ([`SignIn::terminal`]).
+    pub in_console: bool,
+    /// How it ended when it failed within [`START_CHECK`] (`exit 1`);
+    /// nothing is left running then.
+    pub failed: Option<String>,
 }
 
-/// Starts `spec`'s verified login command for entry `name`, without a
-/// console window and without waiting: the client opens the browser. The
+/// Starts `spec`'s verified login command for entry `name` without
+/// waiting for it: the client opens the browser. It runs without a console
+/// window, except a command that needs a terminal ([`SignIn::terminal`]),
+/// which on Windows gets a console window of its own (through `cmd.exe /c
+/// start /wait`, so the console's own handles are its stdin and stdout) and
+/// elsewhere is `not_found` with the command to run in a terminal. The
 /// only argument Surjection adds is the entry name (no secret, no
-/// environment change). The start and, from a background thread, the
-/// exit (or a stop after `timeout`) are logged. `not_found` when the
-/// client has no verified command or its program is not on `PATH`;
-/// `invalid_value` for a name that is not a plain entry name.
+/// environment change). The first [`START_CHECK`] is watched: a failure
+/// then is returned in [`StartedSignIn::failed`]. The start and, from a
+/// background thread, the exit (or a stop after `timeout`) are logged.
+/// `not_found` when the client has no verified command or its program is
+/// not on `PATH`; `invalid_value` for a name that is not a plain entry
+/// name.
 pub fn start(
     env: &Env,
     fs: &dyn Fs,
@@ -283,46 +316,88 @@ pub fn start(
             format!("{name:?} is not an entry name a login command can take"),
         ));
     }
+    let command_line = words.join(" ");
+    let in_console = sign_in.terminal;
+    if in_console && env.os() != Os::Windows {
+        return Err(CoreError::new(
+            ErrorCode::NotFound,
+            format!(
+                "{}'s sign-in needs a terminal; run `{command_line}` in one",
+                spec.display_name
+            ),
+        ));
+    }
     let (program_name, args) = words.split_first().expect("a command has a program");
     let program = find_executable(env, fs, program_name).ok_or_else(|| {
         CoreError::new(
             ErrorCode::NotFound,
             format!(
-                "{program_name} was not found on PATH; run `{}` in a terminal instead",
-                words.join(" ")
+                "{program_name} was not found on PATH; run `{command_line}` in a terminal instead"
             ),
         )
     })?;
-    let command_line = words.join(" ");
-    let mut child = hide_window(&mut Command::new(&program))
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|err| {
-            CoreError::new(
-                ErrorCode::IoError,
-                format!("cannot start {program_name}: {err}"),
-            )
-        })?;
-    let client = spec.id;
     let taskkill = env
         .var("SystemRoot")
         .map(|root| PathBuf::from(root).join("System32").join("taskkill.exe"));
+    let mut child = if in_console {
+        spawn_in_console(env, &program, args, spec.display_name, &command_line)?
+    } else {
+        hide_window(&mut Command::new(&program))
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|err| {
+                CoreError::new(
+                    ErrorCode::IoError,
+                    format!("cannot start {program_name}: {err}"),
+                )
+            })?
+    };
+    let client = spec.id;
     log::event(
         "sign_in_started",
         &[("client", &client), ("command", &command_line)],
     );
     let started = Instant::now();
+    let outcome_of = |status: std::process::ExitStatus| {
+        status
+            .code()
+            .map_or_else(|| "ended".to_owned(), |code| format!("exit {code}"))
+    };
+    let log_finished = move |outcome: &str, started: Instant| {
+        log::event(
+            "sign_in_finished",
+            &[
+                ("client", &client),
+                ("outcome", &outcome),
+                ("secs", &started.elapsed().as_secs()),
+            ],
+        );
+    };
+    // A client that refuses to run quits at once: say so instead of
+    // "finish it in your browser".
+    while started.elapsed() < START_CHECK.min(timeout) {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let outcome = outcome_of(status);
+                log_finished(&outcome, started);
+                return Ok(StartedSignIn {
+                    program,
+                    command_line,
+                    in_console,
+                    failed: (!status.success()).then_some(outcome),
+                });
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(100)),
+            Err(_) => break,
+        }
+    }
     std::thread::spawn(move || {
         let outcome = loop {
             match child.try_wait() {
-                Ok(Some(status)) => {
-                    break status
-                        .code()
-                        .map_or_else(|| "ended".to_owned(), |code| format!("exit {code}"));
-                }
+                Ok(Some(status)) => break outcome_of(status),
                 Ok(None) if started.elapsed() >= timeout => {
                     kill_tree(&taskkill, &mut child);
                     break "stopped (timed out)".to_owned();
@@ -331,18 +406,81 @@ pub fn start(
                 Err(err) => break format!("unknown ({err})"),
             }
         };
-        let seconds = started.elapsed().as_secs();
-        log::event(
-            "sign_in_finished",
-            &[
-                ("client", &client),
-                ("outcome", &outcome),
-                ("secs", &seconds),
-            ],
-        );
+        log_finished(&outcome, started);
     });
     Ok(StartedSignIn {
         program,
         command_line,
+        in_console,
+        failed: None,
     })
+}
+
+/// Starts `program args` in a console window of its own, `cmd.exe` itself
+/// hidden:
+/// `cmd.exe /d /v:off /c start "<title>" /wait "<cmd.exe>" /d /v:off /c call
+/// "<program>" <args> & call exit %^errorlevel%`. `start` gives the inner
+/// `cmd.exe` a new console, whose handles become the program's stdin and
+/// stdout (a direct spawn from the app would pass the app's missing
+/// handles). The inner `/c call` runs an `.exe` or an npm `.cmd` shim alike
+/// and closes the window when it ends (`start` would keep a batch file's
+/// window open under `cmd /k`). `/wait` keeps the outer `cmd.exe` until
+/// then, and `call exit %^errorlevel%` hands back the program's exit code
+/// (`cmd /c` alone ends with 0 after `start`). The arguments are plain words
+/// ([`runnable_name`] for the entry name); a program path that `cmd.exe`
+/// would expand or escape (`%`, `"`, `^`) is refused, and `/v:off` keeps
+/// `!` literal.
+#[cfg(windows)]
+fn spawn_in_console(
+    env: &Env,
+    program: &std::path::Path,
+    args: &[String],
+    client: &str,
+    command_line: &str,
+) -> Result<std::process::Child, CoreError> {
+    use std::os::windows::process::CommandExt as _;
+    let shown = program.to_string_lossy();
+    let cmd = env
+        .var("SystemRoot")
+        .map(|root| PathBuf::from(root).join("System32").join("cmd.exe"));
+    let Some(cmd) = cmd.filter(|_| !shown.contains(['%', '"', '^'])) else {
+        return Err(CoreError::new(
+            ErrorCode::NotFound,
+            format!("{client}'s sign-in needs a terminal; run `{command_line}` in one"),
+        ));
+    };
+    let line = format!(
+        "/d /v:off /c start \"{client} sign-in\" /wait \"{}\" /d /v:off /c call \"{shown}\" {} & \
+         call exit %^errorlevel%",
+        cmd.display(),
+        args.join(" ")
+    );
+    hide_window(&mut Command::new(cmd))
+        .raw_arg(line)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|err| {
+            CoreError::new(
+                ErrorCode::IoError,
+                format!("cannot open a terminal for {client}'s sign-in: {err}"),
+            )
+        })
+}
+
+/// Off Windows a command that needs a terminal is never started
+/// ([`start`] refuses first).
+#[cfg(not(windows))]
+fn spawn_in_console(
+    _env: &Env,
+    _program: &std::path::Path,
+    _args: &[String],
+    client: &str,
+    command_line: &str,
+) -> Result<std::process::Child, CoreError> {
+    Err(CoreError::new(
+        ErrorCode::NotFound,
+        format!("{client}'s sign-in needs a terminal; run `{command_line}` in one"),
+    ))
 }

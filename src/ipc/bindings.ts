@@ -989,6 +989,11 @@ export type ClientSignIn = {
 	docsUrl: string | null,
 	/**  The command and steps come from the client's documentation. */
 	verified: boolean,
+	/**
+	 *  The command opens in a console window of its own (it needs a
+	 *  terminal); otherwise it runs in the background.
+	 */
+	terminal: boolean,
 };
 
 /**  One commit with its diff against its first parent. */

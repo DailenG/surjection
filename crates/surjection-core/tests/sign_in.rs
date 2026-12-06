@@ -77,13 +77,27 @@ fn only_documented_commands_are_verified_and_runnable() {
         "codex mcp login 'it'\\''s'"
     );
     assert_eq!(
-        SignIn::for_entry(codex_spec, "github & tools").kind,
+        SignIn::for_entry(codex_spec, "github & tools", Os::Linux).kind,
         SignInKind::InClient
     );
     assert_eq!(
-        SignIn::for_entry(codex_spec, "github").kind,
+        SignIn::for_entry(codex_spec, "github", Os::Linux).kind,
         SignInKind::Command
     );
+    // Claude Code's login needs a terminal: the app runs it on Windows (in
+    // a console window of its own) and shows it as a step elsewhere.
+    let claude_spec = adapter("claude-code").unwrap();
+    assert!(claude.terminal && !codex.terminal);
+    assert_eq!(
+        SignIn::for_entry(claude_spec, "github", Os::Windows).kind,
+        SignInKind::Command
+    );
+    for os in [Os::Linux, Os::MacOs] {
+        assert_eq!(
+            SignIn::for_entry(claude_spec, "github", os).kind,
+            SignInKind::InClient
+        );
+    }
 }
 
 #[test]
@@ -113,6 +127,14 @@ fn the_login_command_starts_hidden_with_only_the_entry_name() {
     }
     let calls = std::fs::read_to_string(&log).unwrap();
     assert_eq!(calls.trim(), "mcp login n8n-pes");
+    // Still running after the start check: started, not failed.
+    assert_eq!(started.failed, None);
+    assert!(!started.in_console);
+
+    // A login that quits at once with a failure (a client that refuses to
+    // run) is reported, not left as "finish it in your browser".
+    let quit = sign_in::start(&env, &RealFs, spec, "quits", Duration::from_secs(30)).unwrap();
+    assert_eq!(quit.failed.as_deref(), Some("exit 1"));
 
     // A client without a verified command, a name that is not a plain
     // entry name, and a program not on PATH are refused.
@@ -122,7 +144,20 @@ fn the_login_command_starts_hidden_with_only_the_entry_name() {
     let err = sign_in::start(&env, &RealFs, spec, "a b;c", Duration::from_secs(1)).unwrap_err();
     assert_eq!(err.code(), ErrorCode::InvalidValue);
     let claude = adapter("claude-code").unwrap();
-    let err = sign_in::start(&env, &RealFs, claude, "n8n", Duration::from_secs(1)).unwrap_err();
-    assert_eq!(err.code(), ErrorCode::NotFound);
-    assert!(err.message().contains("claude"), "{err}");
+    if cfg!(windows) {
+        // Not on PATH: refused before anything starts (on PATH it would
+        // open a console window, which a test must not do).
+        let err = sign_in::start(&env, &RealFs, claude, "n8n", Duration::from_secs(1)).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::NotFound);
+        assert!(err.message().contains("claude"), "{err}");
+    } else {
+        // Its login needs a terminal: refused off Windows even when it is
+        // on PATH, and nothing runs.
+        std::fs::copy(gh_stub::binary(), bin.join("claude")).unwrap();
+        let before = std::fs::read_to_string(&log).unwrap();
+        let err = sign_in::start(&env, &RealFs, claude, "n8n", Duration::from_secs(1)).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::NotFound);
+        assert!(err.message().contains("needs a terminal"), "{err}");
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), before);
+    }
 }
