@@ -14,6 +14,8 @@ command keeps working.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-06
+
 ### Added
 
 - **Windows: set a secret alias as a user environment variable, and
@@ -1094,7 +1096,8 @@ Tagged but never published: both release runs failed before publishing
 anything (0.1.1 at the Linux `.deb` check). The tags are protected, so the
 first published release is 0.1.2.
 
-[Unreleased]: https://github.com/DailenG/surjection/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/DailenG/surjection/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/DailenG/surjection/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/DailenG/surjection/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/DailenG/surjection/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/DailenG/surjection/compare/v1.0.1...v1.1.0
