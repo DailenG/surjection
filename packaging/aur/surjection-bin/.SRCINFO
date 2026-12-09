@@ -32,6 +32,6 @@ pkgbase = surjection-bin
 	options = !strip
 	options = !debug
 	source_x86_64 = https://github.com/DailenG/surjection/releases/download/v1.6.0/surjection-1.6.0-x86_64-linux.tar.gz
-	sha256sums_x86_64 = SKIP
+	sha256sums_x86_64 = c4ff68bc5ac2a9741d843bef26246600811395b6684a7e10854fdf48db216e09
 
 pkgname = surjection-bin
