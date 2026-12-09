@@ -45,6 +45,7 @@ use super::projects::{self, ProjectTrust};
 use super::remotes::mask_url;
 use super::scan::ScanResult;
 use super::scanner::{ExternalScanMode, ExternalScanResult, ExternalScanStatus, ScanEvents};
+use super::skills_cache::{Key, Watch};
 use super::sources::{self, SourceTrustInfo, TrustGrantArg};
 use super::{
     AppState, CmdResult, Core, FileScope, IpcError, NO_REGISTRY, ReadOnly, SharedReview, blocking,
@@ -73,7 +74,7 @@ pub(super) fn sx(core: &Core) -> SkillsEnv<'_> {
 
 /// The scope the Skills page shows (SPEC 13.7: project scope shows the
 /// project-enabled skills).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SkillScope {
     User,
@@ -835,15 +836,47 @@ fn skill_info(
     }
 }
 
-/// The Skills page for `scope`.
+/// The Skills page for `scope`, kept between requests while nothing it
+/// shows changed ([`super::skills_cache::SkillsCache`]).
 pub fn list(core: &Core, scope: &SkillScope) -> CmdResult<SkillList> {
     let sx = sx(core);
-    let env = &core.env;
     let detected = DetectedClients::new(&sx);
+    let clients = (detected.clients().to_vec(), agents_cli::locate_cli(&sx));
+    let key = Key::of(core, Some(clients));
+    let watches = || {
+        let mut watches = vec![
+            Watch::Folder(agents_cli::skills_dir(&sx)),
+            Watch::File(agents_cli::lock_file(&sx)),
+        ];
+        if let SkillScope::Project { id } = scope {
+            watches.extend(Watch::manifests(&project_root(core, id)?));
+        }
+        Some(watches)
+    };
+    core.skills_cache.list(core, scope, key, watches, || {
+        list_now(core, &sx, &detected, scope)
+    })
+}
+
+/// The folder of known project `id`; `None` when it is not known.
+fn project_root(core: &Core, id: &str) -> Option<PathBuf> {
+    let store = core.open_store().ok()?;
+    projects::find(core, store.as_ref(), id)
+        .ok()
+        .map(|known| known.root)
+}
+
+fn list_now(
+    core: &Core,
+    sx: &SkillsEnv<'_>,
+    detected: &DetectedClients<'_>,
+    scope: &SkillScope,
+) -> CmdResult<SkillList> {
+    let env = &core.env;
     let store = core.open_store()?;
     let project = match scope {
         SkillScope::User => None,
-        SkillScope::Project { id } => Some(project_scope(core, store.as_ref(), &detected, id)?),
+        SkillScope::Project { id } => Some(project_scope(core, store.as_ref(), detected, id)?),
     };
     let skills = match &store {
         Some(store) => store::list(store)?,
@@ -877,9 +910,9 @@ pub fn list(core: &Core, scope: &SkillScope) -> CmdResult<SkillList> {
         .as_ref()
         .is_none_or(|store| agents_cli::enabled(store))
     {
-        let scan = agents_cli::scan(&sx).map_err(|err| scrubbed(env, &err, None))?;
+        let scan = agents_cli::scan(sx).map_err(|err| scrubbed(env, &err, None))?;
         Some(AgentsCliList {
-            dir: placeholder_path(env, &agents_cli::skills_dir(&sx), None),
+            dir: placeholder_path(env, &agents_cli::skills_dir(sx), None),
             skills: scan
                 .skills
                 .iter()
@@ -892,7 +925,7 @@ pub fn list(core: &Core, scope: &SkillScope) -> CmdResult<SkillList> {
                     description: skill.description.clone(),
                 })
                 .collect(),
-            cli_found: agents_cli::locate_cli(&sx).is_some(),
+            cli_found: agents_cli::locate_cli(sx).is_some(),
             warnings: scan
                 .warnings
                 .iter()
@@ -905,7 +938,7 @@ pub fn list(core: &Core, scope: &SkillScope) -> CmdResult<SkillList> {
     Ok(SkillList {
         skills: skills
             .iter()
-            .map(|skill| skill_info(core, &detected, skill, &ledger, project.as_ref()))
+            .map(|skill| skill_info(core, detected, skill, &ledger, project.as_ref()))
             .collect(),
         clients,
         size_warning: store::size_warning(&skills).map(|err| scrubbed(env, &err, None)),
@@ -927,8 +960,36 @@ fn target_scope(core: &Core, scope: &SkillScope) -> CmdResult<(TargetScope, Opti
     }
 }
 
-/// Every client's skill folder in `scope`, classified (SPEC 12.5).
+/// Every client's skill folder in `scope`, classified (SPEC 12.5), kept
+/// between requests while none of the folders changed
+/// ([`super::skills_cache::SkillsCache`]).
 pub fn tool_dirs(core: &Core, scope: &SkillScope) -> CmdResult<Vec<ToolSkillDir>> {
+    let watches = || {
+        let (scope, root) = match scope {
+            SkillScope::User => (TargetScope::User, None),
+            SkillScope::Project { id } => (TargetScope::Project, Some(project_root(core, id)?)),
+        };
+        let mut watches: Vec<Watch> = Vec::new();
+        for entry in &CLIENT_SKILLS {
+            if let Ok(dir) = link::skills_dir(&core.env, entry.client, scope, root.as_deref()) {
+                let watch = Watch::Folder(dir);
+                if !watches.contains(&watch) {
+                    watches.push(watch);
+                }
+            }
+        }
+        if let Some(root) = &root {
+            watches.extend(Watch::manifests(root));
+        }
+        Some(watches)
+    };
+    core.skills_cache
+        .tool_dirs(core, scope, Key::of(core, None), watches, || {
+            tool_dirs_now(core, scope)
+        })
+}
+
+fn tool_dirs_now(core: &Core, scope: &SkillScope) -> CmdResult<Vec<ToolSkillDir>> {
     let (scope, root) = target_scope(core, scope)?;
     let env = &core.env;
     let root = root.as_deref();

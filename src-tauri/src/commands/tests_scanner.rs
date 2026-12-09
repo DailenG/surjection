@@ -1166,6 +1166,7 @@ fn shared_core(fx: &Fx) -> Arc<super::Core> {
         home: fx.core.home.clone(),
         delivery: surjection_core::secrets::delivery::DeliveryEnv::new(None, fx.keyring.clone()),
         plan_cache: surjection_core::apply::cache::PlanCache::new(),
+        skills_cache: super::skills_cache::SkillsCache::new(),
     })
 }
 

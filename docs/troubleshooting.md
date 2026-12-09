@@ -232,6 +232,16 @@ drive than the skill folder, the original is copied into
 `backups/trash` and compared before it is removed, so adopting takes
 longer there but loses nothing.
 
+### The Skills page does not show a change I made in the store folder
+
+The app keeps the Skills page's lists until something they show changes:
+a commit to the store (from the app, `surject` or a pull), a skill folder
+added, removed, relinked or edited in a client's skill folder or
+`~/.agents/skills`, or a project manifest. An edit to the files in the
+store folder itself that is not committed changes none of these. Click
+**Refresh**, or switch back to the app after five minutes or more, and
+the lists are read again.
+
 ### My client file's old secret values are still in `backups/`
 
 An import that moved literal secrets out of a client file backed the file

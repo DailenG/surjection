@@ -77,6 +77,7 @@ impl Fx {
             home,
             delivery,
             plan_cache: surjection_core::apply::cache::PlanCache::new(),
+            skills_cache: super::skills_cache::SkillsCache::new(),
         };
         Self {
             th,

@@ -626,10 +626,13 @@ pub fn discard(core: &Core, entities: Option<&[String]>) -> CmdResult<DiscardRes
 /// each file and folder can be written. A permission change alone keeps
 /// a file's content, and the watcher does not report a folder's, so the
 /// plan cache cannot see it; probes still running stay running (see
-/// `ProbeCache::clear`). The Refresh buttons call it before they refetch,
-/// and so does window focus once the last recheck is a few minutes old.
+/// `ProbeCache::clear`). The Skills listings go too: their read-only
+/// flags come from those probes. The Refresh buttons call it before they
+/// refetch, and so does window focus once the last recheck is a few
+/// minutes old.
 pub fn recheck(core: &Core) {
     core.plan_cache.invalidate();
+    core.skills_cache.invalidate();
 }
 
 #[tauri::command]

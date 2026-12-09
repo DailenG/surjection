@@ -29,6 +29,7 @@ pub mod secrets;
 pub mod server_add;
 pub mod servers;
 pub mod skills;
+pub mod skills_cache;
 pub mod sources;
 #[cfg(test)]
 mod tests;
@@ -60,6 +61,8 @@ mod tests_scanner;
 mod tests_server_add;
 #[cfg(test)]
 mod tests_skills;
+#[cfg(test)]
+mod tests_skills_cache;
 #[cfg(test)]
 mod tests_sources;
 #[cfg(test)]
@@ -113,6 +116,8 @@ pub struct Core {
     pub delivery: DeliveryEnv,
     /// The pending plan the views share (#15): planned once per change.
     pub plan_cache: PlanCache,
+    /// The Skills page listings, kept between window focuses (#49).
+    pub skills_cache: skills_cache::SkillsCache,
 }
 
 impl Core {
@@ -131,6 +136,7 @@ impl Core {
             home,
             delivery,
             plan_cache: PlanCache::new(),
+            skills_cache: skills_cache::SkillsCache::new(),
         })
     }
 
