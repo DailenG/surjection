@@ -389,7 +389,10 @@ show what each client can take. In short:
   Codex, Pi, Grok Build TUI and Claude Desktop not in arguments or URLs,
   GitHub Copilot not in URLs, Antigravity only through `surject exec`.
   Codex, Claude Desktop and Antigravity take only a whole environment
-  value, and many clients don't expand `cwd`.
+  value, and many clients don't expand `cwd`. Claude Desktop gets one only
+  on Windows, as a user or system variable (it passes servers no other
+  variable; [details](how-to/secrets.md#environment-variable)); on macOS
+  it is blocked.
 - **A command-line argument or URL from the keyring or 1Password:** no
   client.
 

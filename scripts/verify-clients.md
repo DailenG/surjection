@@ -62,6 +62,7 @@ Machine: Windows 11 (Decision 12). macOS is best effort; Linux has no target.
 | CD-5 | Add an entry with `"type": "http"` and a `url`. | Not loaded (remote servers are Connectors). Surjection blocks http and sse as `unsupported_transport`. | SPEC 7.3 stdio only |
 | CD-6 | After CD-1, change an app setting in the UI, then diff `claude_desktop_config.json` against your last edit. | Record whether the app rewrites the file at runtime and whether it keeps unknown keys and formatting. If it rewrites, `rewrites_file_at_runtime` must be set. | `claude_desktop` caps `rewrites_file_at_runtime = false` |
 | CD-7 | macOS: repeat CD-1 with `~/Library/Application Support/Claude/claude_desktop_config.json`. | Same as CD-1. | SPEC 7.3 macOS best effort |
+| CD-8 | Set a user variable `VERIFY_VALUE=verified` (Edit environment variables for your account), add a launch entry `"command": "<surject>", "args": ["exec", "--ref", "KEY=env:VERIFY_VALUE", "--", "<envdump>"]`, restart the app. Then remove the user variable, set `VERIFY_VALUE` only in a terminal, fully quit the app and start it from that terminal. | First run: the server starts and sees `KEY=verified` (exec reads the user variable; the app passes only a fixed set of system variables). Second run: exec exits 77 `KEY: missing`. | caps `fixed_launch_env`; `surject exec` persistent-variable fallback (#57) |
 
 `uninstall-names.ps1` (read-only, ASCII only):
 

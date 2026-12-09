@@ -4,7 +4,12 @@
 //! - [`UserEnvBackend`] is the seam: `HKCU\Environment` as `REG_SZ` through
 //!   the registry API plus the `WM_SETTINGCHANGE` broadcast on Windows
 //!   ([`os_backend`]); every call is `not_supported_on_os` elsewhere. Tests
-//!   use the in-memory backend of the testkit and never touch the registry.
+//!   use the in-memory backend of the testkit and never write to the
+//!   registry.
+//! - [`UserEnvBackend::persistent`] reads a variable as Windows hands it to
+//!   programs started from now on (user, else system): `surject exec` and
+//!   Check all fall back to it for an `env:` source missing from their own
+//!   environment (#57).
 //! - [`set`] writes the variable, broadcasts, points the alias at
 //!   `env:NAME` in this machine's overlay and keeps a [`Record`] in
 //!   `state/user-env.json`: name, alias, a keyed hash of the value (the
@@ -118,6 +123,18 @@ pub trait UserEnvBackend: Send + Sync {
     /// Tells running programs the environment changed (`WM_SETTINGCHANGE`
     /// with "Environment", `SMTO_ABORTIFHUNG`, [`BROADCAST_TIMEOUT_MS`]).
     fn broadcast(&self) -> Result<(), CoreError>;
+
+    /// The variable as Windows gives it to programs started from now on:
+    /// the user variable, else the system variable (`HKLM\...\Session
+    /// Manager\Environment`), with
+    /// `%NAME%` in a `REG_EXPAND_SZ` value expanded from this process's
+    /// environment. `None` when neither is set. Clients that start servers
+    /// with a fixed environment (Claude Desktop) pass neither on, so
+    /// `surject exec` reads it here (#57). Backends without system
+    /// variables read the user variable only.
+    fn persistent(&self, name: &str) -> Result<Option<SecretValue>, CoreError> {
+        self.get(name)
+    }
 }
 
 /// `not_supported_on_os`, pointing to the commands in the docs.

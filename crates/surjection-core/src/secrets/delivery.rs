@@ -23,7 +23,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::adapters::caps::{Caps, CommandRef, EnvRefSyntax, FieldSet};
 use crate::brand;
-use crate::env::Env;
+use crate::env::{Env, Os};
 use crate::error::{CoreError, ErrorCode};
 use crate::fs::Fs;
 use crate::model::server::{DeliveryMode, Transport};
@@ -165,6 +165,8 @@ pub struct Policy<'a> {
     pub sharing: Sharing,
     /// `[delivery] export_provider_secrets` of the machine overlay.
     pub export_provider_secrets: bool,
+    /// The OS the client runs on (this machine's).
+    pub os: Os,
 }
 
 /// A client's spelling of a variable reference in `field`, when it expands
@@ -186,6 +188,15 @@ impl Policy<'_> {
     /// Whether the client forwards variables by name (Codex).
     pub fn forwards(&self) -> bool {
         self.caps.env_ref == Some(EnvRefSyntax::CodexForward)
+    }
+
+    /// Whether `surject exec`, started by this client, can read a variable
+    /// (an `env:` source): the client passes its whole environment on,
+    /// forwards the variable by name (Codex `env_vars`), or the target is
+    /// Windows, where exec reads the user or system variable itself (SPEC
+    /// 11.5). Not Claude Desktop on macOS (V2 CD-8).
+    pub fn launch_reads_env(&self) -> bool {
+        !self.caps.fixed_launch_env || self.forwards() || self.os == Os::Windows
     }
 
     /// Whether the client can get this value by running a command. Never
@@ -217,8 +228,12 @@ impl Policy<'_> {
     /// mode when it can deliver the value).
     pub fn choose(&self, slot: &Slot<'_>) -> Result<Mode, CoreError> {
         let env_ok = self.env_syntax(slot.field).is_some() || slot.forwardable;
-        let launch_ok =
+        let launch_shape =
             slot.transport == Transport::Stdio && slot.field == FieldSet::ENV && slot.whole;
+        // An `env:` source reaches `surject exec` only where the client
+        // passes the variable on (or exec reads it itself, on Windows).
+        let env_source = slot.sources.iter().any(|source| !source.is_provider());
+        let launch_ok = launch_shape && (!env_source || self.launch_reads_env());
         let command_ok = self.command_ok(slot);
         let provider = slot.sources.iter().any(Source::is_provider);
         let field = field_name(slot.field);
@@ -244,7 +259,12 @@ impl Policy<'_> {
             DeliveryMode::Launch if launch_ok => Ok(Mode::Launch),
             DeliveryMode::Launch => unavailable(
                 "launch",
-                "`surject exec` sets whole `env` values of stdio servers only",
+                if launch_shape {
+                    "it starts servers with a fixed set of system variables only, and outside \
+                     Windows `surject exec` cannot read the variable"
+                } else {
+                    "`surject exec` sets whole `env` values of stdio servers only"
+                },
             ),
             DeliveryMode::Command if command_ok => Ok(Mode::Command),
             DeliveryMode::Command => unavailable("command", "it runs no command for this field"),
@@ -296,7 +316,8 @@ impl Policy<'_> {
 
     /// `no_secret_free_delivery` for `${env:NAME}` references in a field
     /// where the client takes no variable (SPEC 11.4 rule 1): `auto` never
-    /// writes their values into a client file; only `inline` does.
+    /// writes their values into a client file; only `inline` does. Claude
+    /// Desktop outside Windows takes none at all (V2 CD-8).
     fn env_blocked(&self, slot: &Slot<'_>) -> CoreError {
         let names: Vec<&str> = slot.sources.iter().map(Source::variable).collect();
         let fields = self.variable_fields(slot.transport);
@@ -308,12 +329,28 @@ impl Policy<'_> {
                 fields.join(", ")
             ));
         }
+        let fixed = !self.launch_reads_env();
+        if fixed {
+            fixes.push(
+                "use an alias that points at the OS keyring or 1Password on this machine instead"
+                    .to_owned(),
+            );
+        }
         fixes.push(self.off_or_inline());
+        let why = if fixed {
+            format!(
+                "; it starts servers with a fixed set of system variables only, and outside \
+                 Windows `{} exec` cannot read the variable either",
+                brand::BIN_NAME
+            )
+        } else {
+            String::new()
+        };
         CoreError::new(
             ErrorCode::NoSecretFreeDelivery,
             format!(
-                "{} cannot read `${{env:{}}}` in `{}`, and {} writes a variable's value into a \
-                 client file only when asked; fixes: {}",
+                "{} cannot read `${{env:{}}}` in `{}`{why}, and {} writes a variable's value into \
+                 a client file only when asked; fixes: {}",
                 self.client,
                 names.join("}`, `${env:"),
                 field_name(slot.field),
@@ -342,8 +379,8 @@ impl Policy<'_> {
     }
 
     /// The fields of a `transport` entry where the client takes a variable:
-    /// those it expands, stdio `env` (forwarded or launched) and, for Codex,
-    /// a whole header value.
+    /// those it expands, stdio `env` (forwarded or launched, where exec can
+    /// read the variable) and, for Codex, a whole header value.
     fn variable_fields(&self, transport: Transport) -> Vec<String> {
         let stdio = transport == Transport::Stdio;
         let candidates: &[FieldSet] = if stdio {
@@ -360,7 +397,8 @@ impl Policy<'_> {
             .iter()
             .filter_map(|&field| {
                 let name = field_name(field);
-                if self.env_syntax(field).is_some() || (stdio && field == FieldSet::ENV) {
+                let launched = stdio && field == FieldSet::ENV && self.launch_reads_env();
+                if self.env_syntax(field).is_some() || launched {
                     Some(format!("`{name}`"))
                 } else if self.forwards() && field == FieldSet::HEADERS {
                     Some(format!(

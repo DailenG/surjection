@@ -600,6 +600,7 @@ pub fn render_for(
         client: spec.display_name,
         sharing,
         export_provider_secrets: desired.export_provider_secrets(),
+        os: cx.env.os(),
     };
     let mut r = Renderer::new(rx, policy, transport);
     let launch = match transport {

@@ -340,6 +340,54 @@ fn values_reach_the_server_environment_only() {
 }
 
 #[test]
+fn env_refs_missing_from_the_environment_fall_back_to_persistent_variables() {
+    // Claude Desktop starts servers with a fixed set of system variables
+    // (V2 CD-8): `surject exec` then reads the user (or system) variable.
+    // The test user environment file stands in for the registry.
+    let cli = Cli::new();
+    std::fs::write(
+        cli.th.user_env_file(),
+        json!({ "vars": {
+            "FAKE_PERSISTENT": "fake-user-value-0001",
+            "FAKE_BOTH": "fake-user-value-0002",
+        }})
+        .to_string(),
+    )
+    .unwrap();
+    let output = cli.exec(
+        &args(
+            &[
+                "--ref",
+                "TOKEN=env:FAKE_PERSISTENT",
+                "--ref",
+                "BOTH=env:FAKE_BOTH",
+            ],
+            &["env"],
+        ),
+        b"",
+        &[("FAKE_BOTH", "fake-session-value-0002")],
+    );
+    let env = server_env(&output);
+    assert_eq!(env["TOKEN"], "fake-user-value-0001");
+    // The environment the client passed wins.
+    assert_eq!(env["BOTH"], "fake-session-value-0002");
+    assert!(output.stderr.is_empty(), "{}", stderr(&output));
+
+    // In neither place: 77 with the usual message, no value printed.
+    let output = cli.exec(
+        &args(&["--ref", "TOKEN=env:FAKE_UNSET"], &["env"]),
+        b"",
+        &[],
+    );
+    assert_eq!(output.status.code(), Some(77));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        stderr(&output).trim_end(),
+        "surject-exec: TOKEN: missing: environment variable FAKE_UNSET is not set"
+    );
+}
+
+#[test]
 fn environment_refs_run_through_op_run_with_name_remapping() {
     let cli = Cli::new();
     let stub = cli.op_stub();

@@ -6,7 +6,10 @@
 //! when it exists (both are written, with a warning). macOS: best effort.
 //! Linux: no target (`not_supported_on_os`). The app reads its file only at
 //! launch and spawns servers without a shell, so `npx` is written as
-//! `cmd /c npx` on Windows.
+//! `cmd /c npx` on Windows. It starts servers with a fixed list of system
+//! variables plus the entry's `env` (V2 CD-8): an `env:` source launched
+//! through `surject exec` works on Windows only, where exec reads the user
+//! or system variable; on macOS `auto` blocks it.
 
 use crate::adapters::caps::{Caps, FieldSet, ProjectSemantics, Source, TransportSet};
 use crate::adapters::detect::Probe;
@@ -45,6 +48,7 @@ const CAPS: Caps = Caps {
     restart_required: true,
     tool_filter: None,
     windows_shell_shim: true,
+    fixed_launch_env: true,
     timeouts: &[],
     passthrough_allowlist: passthrough_of(ID),
 };

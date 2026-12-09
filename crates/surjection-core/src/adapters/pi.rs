@@ -62,6 +62,7 @@ const CAPS: Caps = Caps {
     tool_filter: None,
     // `[verify]` whether Pi on Windows starts `npx` without `cmd /c`.
     windows_shell_shim: false,
+    fixed_launch_env: false,
     timeouts: &[TimeoutField {
         key: "timeout",
         unit: TimeUnit::Seconds,

@@ -410,6 +410,50 @@ fn check_reads_the_backend_for_recorded_aliases() {
 }
 
 #[test]
+fn check_reads_persistent_variables_and_flags_session_only_ones() {
+    // `surject exec` reads an `env:` source this process lacks as a user
+    // or system variable (Claude Desktop starts servers without the rest,
+    // V2 CD-8); Check all does the same, and says when a variable is in
+    // this session only, where Claude Desktop's servers do not get it.
+    let mut ufx = fixture();
+    ufx.vars.insert("FAKE_PERSISTENT", VALUE);
+    ufx.vars.insert("FAKE_BOTH", VALUE);
+    ufx.fx.env = ufx
+        .fx
+        .env
+        .with_var("FAKE_SESSION", "fake-session-value")
+        .with_var("FAKE_BOTH", "fake-session-value");
+    let store = ufx.fx.store();
+    let resolver = Resolver::new(
+        &ufx.fx.env,
+        ufx.fx.keyring.as_ref(),
+        &OpCli::NotFound,
+        store.secret_memory().clone(),
+    )
+    .with_user_env(ufx.vars.as_ref(), Default::default());
+    let check = |name: &str| {
+        resolver.check(&surjection_core::secrets::grammar::SecretRef::Env {
+            name: name.to_owned(),
+        })
+    };
+
+    let persistent = check("FAKE_PERSISTENT");
+    assert_eq!(persistent.status, SecretStatus::Resolved, "{persistent}");
+    assert_eq!(persistent.message, None);
+    assert_eq!(check("FAKE_BOTH").message, None);
+    let session = check("FAKE_SESSION");
+    assert_eq!(session.status, SecretStatus::Resolved, "{session}");
+    assert_eq!(
+        session.message.as_deref(),
+        Some(
+            "FAKE_SESSION is set in this session only, not as a user or system variable, so \
+             servers Claude Desktop starts do not get it"
+        )
+    );
+    assert_eq!(check("FAKE_UNSET").status, SecretStatus::Missing);
+}
+
+#[test]
 fn import_can_also_set_the_variable_but_never_over_a_foreign_one() {
     let ufx = fixture();
     let ax = ufx.fx.ax();

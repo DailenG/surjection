@@ -7,7 +7,9 @@
 //!
 //! - Self-contained: the references are in argv (references, never
 //!   values); the store is never read.
-//! - `env:` references come from the inherited environment, `keyring://`
+//! - `env:` references come from the inherited environment (on Windows,
+//!   else from the user or system variable: clients such as Claude Desktop
+//!   start servers with a fixed environment, #57), `keyring://`
 //!   from the OS keyring, `op://` from `op read --no-newline`. With
 //!   `--op-env`, the server starts under `op run --environment <id>
 //!   --no-masking -- <this binary> exec --stage2 --map KEY=NAME... -- <cmd>`:
@@ -274,10 +276,13 @@ fn stage1(invocation: Invocation) -> Result<i32, Failure> {
         (OpCli::NotFound, env.clone())
     };
 
+    let user_env = crate::user_env::backend(&env);
     let mut values: Vec<(String, SecretValue)> = Vec::new();
     for (key, reference) in &invocation.refs {
         let value = match reference {
-            SecretRef::Env { name } => env_provider::resolve(&env, name),
+            SecretRef::Env { name } => {
+                env_provider::resolve_or_persistent(&env, user_env.as_ref(), name)
+            }
             SecretRef::Keyring { service, account } => {
                 keyring_provider::resolve(keyring.as_ref(), service, account)
             }
