@@ -8,7 +8,7 @@ import { useChangeNotice } from "@/app/apply/changeNotice";
 import { useNotifications } from "@/app/components/notifications";
 import { failureText } from "@/app/routes/projects/labels";
 import { SettingsDialog } from "@/app/routes/settings/SettingsDialog";
-import { t } from "@/i18n/en";
+import { t, tCount } from "@/i18n/en";
 import type { MapResult, OpEnvironmentNames } from "@/ipc/bindings";
 import { unwrap, useTransport } from "@/ipc/transport";
 
@@ -51,7 +51,7 @@ function MapForm({ account: savedAccount, onClose }: Omit<MapEnvironmentDialogPr
   const map = useMutation({
     mutationFn: async () => unwrap(await commands.mapOpEnvironment(envId.trim(), names, account.trim() || null)),
     onSuccess: (mapped) => {
-      reportChange(mapped.change, t("settings.secrets.map.done", { count: mapped.mapped.length }));
+      reportChange(mapped.change, tCount(mapped.mapped.length, "settings.secrets.map.doneOne", "settings.secrets.map.done"));
       setResult(mapped);
     },
     onError,

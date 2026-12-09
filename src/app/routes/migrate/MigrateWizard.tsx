@@ -14,13 +14,14 @@ import { orderByRecommended } from "@/app/clients";
 import { AppSelect, type AppSelectOption } from "@/app/components/AppSelect";
 import { useNotifications } from "@/app/components/notifications";
 import { formatPlaceholderPathsIn } from "@/app/components/placeholderPathText";
-import { errorMessage, t, type MessageKey } from "@/i18n/en";
+import { errorMessage, t, tCount, type MessageKey } from "@/i18n/en";
 import type {
   ErrorCode,
   MigrationApplied,
   MigrationExtraction,
   MigrationItemStatus,
   MigrationOffer,
+  MigrationReport,
   MigrationSecretChoice,
 } from "@/ipc/bindings";
 import { IpcFailure, unwrap, useTransport } from "@/ipc/transport";
@@ -57,6 +58,14 @@ const CHOICES: AppSelectOption<SecretChoice>[] = [
 
 function failureText(error: unknown) {
   return error instanceof IpcFailure ? errorMessage(error.code) : t("app.error.unknown");
+}
+
+/** "1 server", "3 skills": the counts of a migration, for the confirm question and the summaries. */
+function migratedCounts(report: MigrationReport) {
+  return {
+    servers: tCount(report.servers.length, "count.server.one", "count.server.many"),
+    skills: tCount(report.skills.length, "count.skill.one", "count.skill.many"),
+  };
 }
 
 /** An item's detail; with an error code, the message with the raw detail in parentheses. Paths never show `%EXTERNAL%`. */
@@ -230,7 +239,7 @@ export function MigrateWizard({ onClose, onOpenPending }: MigrateWizardProps) {
       notify({
         tone: "success",
         message: result.commit
-          ? t("migrate.done.toast", { servers: result.report.servers.length, skills: result.report.skills.length })
+          ? t("migrate.done.toast", migratedCounts(result.report))
           : t("migrate.done.nothing"),
       });
     } catch (error) {
@@ -335,7 +344,7 @@ export function MigrateWizard({ onClose, onOpenPending }: MigrateWizardProps) {
   } else if (step === "secrets") {
     body = (
       <>
-        <p className="migrate-note">{t("migrate.secrets.intro", { count: extractions.length })}</p>
+        <p className="migrate-note">{tCount(extractions.length, "migrate.secrets.introOne", "migrate.secrets.intro")}</p>
         <ul className="migrate-secrets">
           {extractions.map((extraction) => (
             <SecretRow
@@ -360,7 +369,7 @@ export function MigrateWizard({ onClose, onOpenPending }: MigrateWizardProps) {
     body = (
       <>
         <p className="migrate-note">
-          {t("migrate.confirm.question", { servers: report.servers.length, skills: report.skills.length })}
+          {t("migrate.confirm.question", migratedCounts(report))}
         </p>
         <ul className="migrate-items">
           <li>{t("migrate.confirm.readOnly", { source: displayPath(report.source) })}</li>
@@ -387,11 +396,7 @@ export function MigrateWizard({ onClose, onOpenPending }: MigrateWizardProps) {
       <>
         <p className="migrate-note">
           {applied?.commit
-            ? t("migrate.done.summary", {
-                servers: applied.report.servers.length,
-                skills: applied.report.skills.length,
-                tag: applied.tag,
-              })
+            ? t("migrate.done.summary", { ...migratedCounts(applied.report), tag: applied.tag })
             : t("migrate.done.nothing")}
         </p>
         {applied?.backupImported ? <p className="migrate-note">{t("migrate.done.backup")}</p> : null}

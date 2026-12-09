@@ -491,7 +491,7 @@ function check() {
 
 // --- Layout checks --------------------------------------------------------------
 
-/** Opens each long dialog in a short window and fails unless its buttons are fully on screen. */
+/** Opens each long dialog in a short window and fails unless its buttons are fully on screen (and side by side where asked). */
 async function checkLayout(browser, baseUrl) {
   for (const layout of LAYOUT_CHECKS) {
     const page = await openApp(browser, baseUrl, { theme: "light", query: layout.query ?? "", viewport: layout.viewport, scale: 1, still: true });
@@ -512,6 +512,20 @@ async function checkLayout(browser, baseUrl) {
         throw new Error(
           `docs-capture: layout check ${layout.id}: ${layout.target} spans ${box.top.toFixed(0)}-${box.bottom.toFixed(0)} px in a ${box.innerHeight} px window; its buttons are cut off`,
         );
+      }
+      if (layout.sideBySide) {
+        const [first, second] = await page.evaluate(`(${JSON.stringify(layout.sideBySide)}).map((target) => {
+          const rect = window.__capture.find(target)?.getBoundingClientRect();
+          return rect ? { top: rect.top, left: rect.left, right: rect.right } : null;
+        })`);
+        // One row, at most a small gap apart: never stretched to opposite edges of a column.
+        const gap = first && second ? second.left - first.right : null;
+        if (gap === null || Math.abs(first.top - second.top) > 2 || gap < 0 || gap > 24) {
+          await saveFailure(page, `layout-${layout.id}`);
+          throw new Error(
+            `docs-capture: layout check ${layout.id}: ${layout.sideBySide.join(" and ")} are not side by side (${JSON.stringify({ first, second })})`,
+          );
+        }
       }
       console.log(`layout ${layout.id}: ${layout.target} ends at ${box.bottom.toFixed(0)} of ${box.innerHeight} px`);
     } finally {

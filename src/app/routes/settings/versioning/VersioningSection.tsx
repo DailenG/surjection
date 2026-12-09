@@ -23,7 +23,7 @@ import {
   syncToolNote,
 } from "@/app/routes/settings/versioning/labels";
 import { usePushRemotes } from "@/app/routes/settings/versioning/usePushRemotes";
-import { t } from "@/i18n/en";
+import { t, tCount } from "@/i18n/en";
 import type { PullEntry, RemoteEntry } from "@/ipc/bindings";
 import { unwrap, useTransport } from "@/ipc/transport";
 
@@ -86,7 +86,9 @@ export function VersioningSection({ onOpenPending }: VersioningSectionProps) {
         if (entry.conflicts > 0) {
           notify({
             tone: "error",
-            message: t("settings.versioning.pull.conflicts", { remote: entry.remote, count: entry.conflicts }),
+            message: tCount(entry.conflicts, "settings.versioning.pull.conflictsOne", "settings.versioning.pull.conflicts", {
+              remote: entry.remote,
+            }),
           });
         }
       }
@@ -198,7 +200,12 @@ export function VersioningSection({ onOpenPending }: VersioningSectionProps) {
 
       {pulled ? (
         <div className="settings-form-item settings-notice" role="status">
-          <p>{t("settings.versioning.pull.changed", { servers: pulled.servers, skills: pulled.skills })}</p>
+          <p>
+            {t("settings.versioning.pull.changed", {
+              servers: tCount(pulled.servers, "count.server.one", "count.server.many"),
+              skills: tCount(pulled.skills, "count.skill.one", "count.skill.many"),
+            })}
+          </p>
           <div className="settings-actions">
             {onOpenPending ? (
               <button

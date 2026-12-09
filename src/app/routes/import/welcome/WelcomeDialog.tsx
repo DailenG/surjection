@@ -34,7 +34,7 @@ import { AdoptResultView, ConflictRow, IdenticalRow, resultCounts } from "@/app/
 import { MigrateWizard } from "@/app/routes/migrate/MigrateWizard";
 import { BackupRemoteStep } from "@/app/routes/settings/versioning/BackupRemoteStep";
 import { USER_ACTIVE_SCOPE } from "@/app/scope/ActiveScope";
-import { errorMessage, t, type MessageKey } from "@/i18n/en";
+import { errorMessage, t, tCount, type MessageKey } from "@/i18n/en";
 import type { ImportApplied, SkillAdoptResult, UnmanagedSkill } from "@/ipc/bindings";
 import { IpcFailure, unwrap, useTransport } from "@/ipc/transport";
 import { useFirstRunState, type WelcomeInstallTarget } from "./firstRun";
@@ -61,10 +61,6 @@ const TITLES: Record<Step, MessageKey> = {
 
 function failureText(error: unknown): string {
   return error instanceof IpcFailure ? errorMessage(error.code) : t("app.error.unknown");
-}
-
-function counted(count: number, one: MessageKey, many: MessageKey): string {
-  return count === 1 ? t(one) : t(many, { count });
 }
 
 const EMPTY_STATE: ImportState = { choices: {}, ids: {}, secrets: {} };
@@ -236,9 +232,9 @@ export function WelcomeDialog({ onClose, onOpenInstall, onOpenPending, onOpenRes
           <>
             <p className="welcome-dialog__found">
               {t("welcome.found", {
-                servers: counted(candidates.length, "welcome.count.server.one", "welcome.count.server.many"),
-                clients: counted(clientCount, "welcome.count.client.one", "welcome.count.client.many"),
-                skills: counted(skills.length, "welcome.count.skill.one", "welcome.count.skill.many"),
+                servers: tCount(candidates.length, "welcome.count.server.one", "welcome.count.server.many"),
+                clients: tCount(clientCount, "welcome.count.client.one", "welcome.count.client.many"),
+                skills: tCount(skills.length, "welcome.count.skill.one", "welcome.count.skill.many"),
               })}
             </p>
             <p className="project-dialog__hint">{t("welcome.readOnly")}</p>

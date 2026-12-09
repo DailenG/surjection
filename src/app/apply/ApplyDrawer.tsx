@@ -18,7 +18,7 @@ import { ReadOnlyBadge, ReadOnlyNote, readOnlyReason } from "@/app/components/Re
 import { useNotifications } from "@/app/components/notifications";
 import { ResolverDialog } from "@/app/resolver/ResolverDialog";
 import { displayPath } from "@/app/routes/projects/labels";
-import { errorMessage, t, type MessageKey } from "@/i18n/en";
+import { errorMessage, t, tCount, type MessageKey } from "@/i18n/en";
 import type {
   AppliedRun,
   EntryRef,
@@ -437,8 +437,8 @@ function DrawerBody({ onClose }: { onClose: () => void }) {
               <p>
                 {t("apply.drawer.summary", {
                   pending: plan.data.pending,
-                  writes: plan.data.writes,
-                  unresolved: plan.data.unresolved,
+                  writes: tCount(plan.data.writes, "apply.drawer.writes.one", "apply.drawer.writes.many"),
+                  unresolved: tCount(plan.data.unresolved, "apply.drawer.unresolved.one", "apply.drawer.unresolved.many"),
                 })}
               </p>
             ) : null}
@@ -511,8 +511,10 @@ function DrawerBody({ onClose }: { onClose: () => void }) {
           {confirmingDiscard ? (
             <div className="apply-run__confirm apply-discard__confirm" role="alert">
               <span>
-                {confirmingDiscard.entities
-                  ? t("apply.discard.confirmOne", { entity: entityLabel(confirmingDiscard.entities[0] ?? "") })
+                {confirmingDiscard.entities || storeChanges.length === 1
+                  ? t("apply.discard.confirmOne", {
+                      entity: entityLabel(confirmingDiscard.entities?.[0] ?? storeChanges[0]?.entity ?? ""),
+                    })
                   : t("apply.discard.confirmAll", { count: storeChanges.length })}
               </span>
               <button

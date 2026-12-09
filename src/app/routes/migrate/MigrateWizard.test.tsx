@@ -129,9 +129,9 @@ describe("MigrateWizard", () => {
     expect(next).toBeEnabled();
     await user.click(next);
 
-    expect(screen.getByText("Migrate 2 servers and 1 skills into the store?")).toBeInTheDocument();
+    expect(screen.getByText("Migrate 2 servers and 1 skill into the store?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Migrate" }));
-    expect(await screen.findByText(/Migrated 2 servers and 1 skills in one commit/)).toBeInTheDocument();
+    expect(await screen.findByText(/Migrated 2 servers and 1 skill in one commit/)).toBeInTheDocument();
     expect(transport.calls.filter((call) => call === "applySkilldockMigration")).toHaveLength(1);
     // The plan's answered extractions travel with the migration (one
     // commit); no separate secret commands.
@@ -189,7 +189,7 @@ describe("MigrateWizard", () => {
     await user.click(screen.getByRole("button", { name: "Migrate" }));
     expect(await screen.findByText(/Nothing was migrated: .* Your choices are kept/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Migrate" }));
-    expect(await screen.findByText(/Migrated 2 servers and 1 skills in one commit/)).toBeInTheDocument();
+    expect(await screen.findByText(/Migrated 2 servers and 1 skill in one commit/)).toBeInTheDocument();
     const calls = transport.invocations.filter((call) => call.command === "applySkilldockMigration");
     expect(calls).toHaveLength(2);
     expect(calls[1].args[0]).toEqual(calls[0].args[0]);

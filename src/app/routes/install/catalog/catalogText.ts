@@ -4,7 +4,7 @@
 
 import { onlineManager } from "@tanstack/react-query";
 import { storeQueryKeys } from "@/app/apply/changeNotice";
-import { errorMessage, failureSentence, isGitNotFound, t, type MessageKey } from "@/i18n/en";
+import { errorMessage, failureSentence, isGitNotFound, t, tCount, type MessageKey } from "@/i18n/en";
 import type {
   CatalogEntry,
   CatalogEntryDetail,
@@ -67,8 +67,7 @@ export function formatAge(seconds: number): string {
   ];
   for (const [size, one, many] of units) {
     if (seconds >= size) {
-      const count = Math.floor(seconds / size);
-      return count === 1 ? t(one) : t(many, { count });
+      return tCount(Math.floor(seconds / size), one, many);
     }
   }
   return t("catalog.age.now");

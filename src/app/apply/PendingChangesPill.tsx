@@ -3,7 +3,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { storeQueryKeys } from "@/app/apply/changeNotice";
-import { t } from "@/i18n/en";
+import { t, tCount } from "@/i18n/en";
 import { unwrap, useTransport } from "@/ipc/transport";
 
 export type PendingChangesPillProps = {
@@ -27,7 +27,7 @@ export function PendingChangesPill({ onOpen }: PendingChangesPillProps) {
       className={`apply-pending-pill${review ? " is-review" : ""}`}
       type="button"
       onClick={onOpen}
-      aria-label={t("apply.pill.aria", { count: pending })}
+      aria-label={tCount(pending, "apply.pill.ariaOne", "apply.pill.aria")}
       data-tooltip={review ? t("apply.pill.reviewHint") : t("apply.pill.tooltip")}
     >
       <span className="apply-pending-pill__dot" aria-hidden="true" />

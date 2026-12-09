@@ -214,7 +214,7 @@ describe("SkillsImportSection", () => {
     expect(kept).toHaveTextContent(
       "The project's repository tracks files in the folder (teammates get it from there); it is kept.",
     );
-    expect(await screen.findByText(t("adopt.doneAttention", { adopted: 2, kept: 1 }))).toBeInTheDocument();
+    expect(await screen.findByText("Adopted 2 skill folders; 1 stayed unchanged. See why in the result.")).toBeInTheDocument();
   });
 
   it("skips an unchecked name and leaves Adopt off when nothing is chosen", async () => {

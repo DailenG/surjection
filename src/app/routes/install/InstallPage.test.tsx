@@ -196,9 +196,15 @@ describe("InstallPage", () => {
     expect(screen.queryByRole("textbox", { name: /path/i })).toBeNull();
     const submit = screen.getByRole("button", { name: "Review and install" });
     expect(submit).toBeDisabled();
+    // One way to choose (#54): two pickers with visible labels, no second, folder-only dropzone.
+    expect(screen.getByRole("button", { name: "Choose folder" })).toHaveTextContent("Choose folder");
+    expect(screen.getByRole("button", { name: "Choose archive" })).toHaveTextContent("Choose archive");
+    expect(screen.queryByRole("button", { name: /Choose a skill folder or archive/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Choose archive" }));
     expect(transport.invocations).toContainEqual({ command: "pickSkillSource", args: ["archive"] });
     expect(await screen.findByText("~/Downloads/repo-notes")).toBeInTheDocument();
+    // The pickers stay beside the picked path, to change it.
+    expect(screen.getByRole("button", { name: "Choose folder" })).toBeEnabled();
     await user.type(screen.getByRole("textbox", { name: "Skill ID (optional)" }), "notes");
     await user.click(submit);
     const review = await screen.findByRole("dialog", { name: "Review repo-notes" });
@@ -221,7 +227,7 @@ describe("InstallPage", () => {
     await user.click(screen.getByRole("tab", { name: "Local" }));
     await user.click(screen.getByRole("button", { name: "Choose folder" }));
     const selected = await screen.findByText("…\\autotask-email-ticket-latency");
-    expect(within(selected.closest("button")!).getByRole("img", { name: "Outside your home folder" })).toBeInTheDocument();
+    expect(within(selected.closest("p")!).getByRole("img", { name: "Outside your home folder" })).toBeInTheDocument();
     expectNoExternalToken();
     await user.click(screen.getByRole("button", { name: "Review and install" }));
     const review = await screen.findByRole("dialog", { name: "Review repo-notes" });

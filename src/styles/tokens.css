@@ -721,11 +721,11 @@ code {
     box-shadow 160ms ease;
 }
 
+/* Hover pauses the timer (1.2.0) and changes only the shadow: a notification never moves under the pointer (#52). */
 .app-notification:hover {
   box-shadow:
     0 22px 48px rgba(15, 23, 42, 0.18),
     0 1px 0 rgba(255, 255, 255, 0.8) inset;
-  transform: translateY(-1px);
 }
 
 .app-notification.is-exiting {
@@ -824,11 +824,10 @@ code {
   border-color: rgba(59, 130, 246, 0.48);
   background: rgba(59, 130, 246, 0.14);
   color: var(--accent-strong);
-  transform: translateY(-1px);
 }
 
 .app-notification__action:active {
-  transform: translateY(0) scale(0.98);
+  transform: scale(0.98);
 }
 
 .app-notification__close:hover {
@@ -7170,142 +7169,71 @@ code {
 
 .local-install-form {
   display: grid;
-  grid-template-columns:
-    minmax(220px, 0.85fr) minmax(320px, 1.45fr) minmax(220px, 0.85fr)
-    auto;
-  grid-template-areas: "dropzone path name actions";
   gap: 14px;
-  align-items: end;
 }
 
-.local-install-panel > .local-install-form {
-  grid-template-columns: minmax(420px, 1.05fr) minmax(360px, 0.95fr);
-  grid-template-areas:
-    "dropzone path"
-    "dropzone name"
-    "dropzone actions";
-  align-items: stretch;
-  column-gap: 18px;
-}
-
-.local-install-panel > .local-install-form .repo-form__actions {
+.local-install-form .repo-form__actions {
   justify-content: flex-start;
 }
 
-.local-install-panel > .local-install-form .local-install-dropzone {
-  min-height: 204px;
-  padding: 18px;
-}
-
-.local-install-dropzone {
-  grid-area: dropzone;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
+/* One place to choose the skill: two labeled pickers, and the picked path beside them. No drag and drop. */
+.local-install-source {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: 74px;
-  padding: 12px 14px;
-  border: 2px dashed rgba(120, 130, 145, 0.7);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.02);
-  color: var(--muted);
-  text-align: left;
-  transition:
-    border-color 140ms ease,
-    background-color 140ms ease,
-    box-shadow 140ms ease,
-    color 140ms ease;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-muted);
 }
 
-.local-install-dropzone:hover,
-.local-install-dropzone:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 64%, var(--line-strong) 36%);
-  background: color-mix(in srgb, var(--accent-soft) 54%, transparent 46%);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent),
-    0 10px 24px color-mix(in srgb, var(--accent) 8%, transparent);
+.local-install-source.is-selected {
+  border-color: color-mix(in srgb, var(--success) 55%, var(--line) 45%);
+  background: color-mix(in srgb, var(--success) 7%, var(--surface) 93%);
 }
 
-.local-install-dropzone.is-dragging {
-  border-color: var(--success);
-  background: color-mix(in srgb, var(--success) 14%, var(--surface) 86%);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent),
-    0 14px 30px color-mix(in srgb, var(--success) 16%, transparent);
-  color: var(--success-text);
+.local-install-source__text {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+  min-width: 0;
 }
 
-.local-install-dropzone.is-dragging strong,
-.local-install-dropzone.is-dragging span {
-  color: var(--success-text);
-}
-
-.local-install-dropzone.is-selected {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  border-color: var(--success);
-  background: color-mix(in srgb, var(--success) 11%, var(--surface) 89%);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--success) 12%, transparent),
-    0 12px 26px color-mix(in srgb, var(--success) 10%, transparent);
-  text-align: center;
-}
-
-.local-install-dropzone svg {
-  grid-row: 1 / span 2;
-  width: 24px;
-  height: 24px;
-}
-
-.local-install-dropzone.is-selected svg {
-  grid-row: auto;
-  width: 30px;
-  height: 30px;
-  color: var(--success-text);
-}
-
-.local-install-dropzone strong {
+.local-install-source__text strong {
   color: var(--heading);
   font-size: 0.86rem;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
-.local-install-dropzone__selected {
-  display: inline;
-  max-width: 100%;
-  color: var(--muted);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.local-install-dropzone__selected span:first-child {
-  color: var(--muted);
-}
-
-.local-install-dropzone__selected span:last-child {
-  color: var(--success-text);
-  font-weight: 600;
-}
-
-.local-install-dropzone span {
+.local-install-source__text > span {
   color: var(--muted);
   font-size: 0.76rem;
   line-height: 1.35;
 }
 
-.local-install-form__section {
-  grid-area: path;
-  display: grid;
+.local-install-source__selected {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.local-install-source__path {
+  color: var(--success-text);
+  font-weight: 600;
+}
+
+.local-install-source__actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.local-install-form__path-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px 44px;
-  gap: 8px;
-  align-items: center;
+.local-install-source__actions svg {
+  width: 16px;
+  height: 16px;
 }
 
 .local-install-form input {
@@ -7333,42 +7261,6 @@ code {
   outline: none;
   border-color: color-mix(in srgb, var(--accent) 78%, #ffffff 22%);
   box-shadow: 0 0 0 3px rgba(47, 124, 255, 0.14);
-}
-
-.local-install-form__icon-button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  justify-content: center;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    color 140ms ease,
-    transform 140ms ease;
-}
-
-.local-install-form__icon-button:hover,
-.local-install-form__icon-button:focus-visible {
-  border-color: color-mix(in srgb, var(--accent) 62%, var(--line) 38%);
-  background: color-mix(in srgb, var(--surface) 92%, var(--accent-soft) 8%);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-  color: var(--accent-text);
-  transform: translateY(-1px);
-}
-
-.local-install-form__icon-button svg {
-  width: 19px;
-  height: 19px;
-}
-
-.local-install-form .repo-form__field {
-  grid-area: name;
-}
-
-.local-install-form .repo-form__actions {
-  grid-area: actions;
-  align-self: end;
 }
 
 .local-scan-detail-panel {
@@ -14006,15 +13898,6 @@ button.settings-form-item:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .local-install-form {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "dropzone"
-      "path"
-      "name"
-      "actions";
-  }
-
   .page-topbar {
     align-items: flex-start;
     flex-direction: column;
@@ -14236,17 +14119,6 @@ button.settings-form-item:disabled {
     min-width: 0;
   }
 
-  .local-install-panel > .local-install-form,
-  .local-install-form {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "dropzone"
-      "path"
-      "name"
-      "actions";
-    align-items: stretch;
-  }
-
   .local-import-summary-bar {
     align-items: flex-start;
     flex-direction: column;
@@ -14428,12 +14300,10 @@ button.settings-form-item:disabled {
     max-width: none;
   }
 
-  .local-install-form__path-row,
   .local-scan-location {
     grid-template-columns: 1fr;
   }
 
-  .local-install-form__icon-button,
   .local-scan-group__import-button {
     width: 100%;
   }

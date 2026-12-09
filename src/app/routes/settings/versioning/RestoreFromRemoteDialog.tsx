@@ -13,7 +13,7 @@ import { failureText } from "@/app/routes/projects/labels";
 import { SettingsDialog } from "@/app/routes/settings/SettingsDialog";
 import { SecretsChecklist } from "@/app/routes/settings/secrets/SecretsChecklist";
 import { formatTime } from "@/app/routes/settings/versioning/labels";
-import { platformLabels, t } from "@/i18n/en";
+import { platformLabels, t, tCount } from "@/i18n/en";
 import type { Platform, RemoteMachine, RestoreFromKind, RestoreFromResult, RestoreSource } from "@/ipc/bindings";
 import { unwrap, useTransport } from "@/ipc/transport";
 
@@ -121,7 +121,9 @@ function RestoreForm({ onClose, onRestored, onOpenPending }: Omit<RestoreFromRem
       >
         <p role="status">{t(RESULT_KEYS[result.kind], { from: result.from })}</p>
         {result.conflicts > 0 ? (
-          <p className="settings-warning">{t("settings.versioning.restore.conflicts", { count: result.conflicts })}</p>
+          <p className="settings-warning">
+            {tCount(result.conflicts, "settings.versioning.restore.conflictsOne", "settings.versioning.restore.conflicts")}
+          </p>
         ) : null}
         {result.tag ? (
           <p className="project-dialog__hint">{t("settings.versioning.restore.tag", { tag: result.tag })}</p>
@@ -190,7 +192,7 @@ function RestoreForm({ onClose, onRestored, onOpenPending }: Omit<RestoreFromRem
       {list.isPending ? <p className="project-dialog__hint">{t("settings.versioning.restore.listing")}</p> : null}
       {listing && listing.artifactsIgnored > 0 ? (
         <p className="project-dialog__hint">
-          {t("settings.versioning.restore.artifacts", { count: listing.artifactsIgnored })}
+          {tCount(listing.artifactsIgnored, "settings.versioning.restore.artifactsOne", "settings.versioning.restore.artifacts")}
         </p>
       ) : null}
       {listing && machines.length === 0 ? (

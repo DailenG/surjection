@@ -16,7 +16,7 @@ import { useAddFolderFlow } from "@/app/routes/projects/AddFolderFlow";
 import { displayPath } from "@/app/routes/projects/labels";
 import { LINK_STATUS_KEYS, failureText, formatSize } from "@/app/routes/skills/labels";
 import { useProjectList } from "@/app/scope/ActiveScope";
-import { t, type MessageKey } from "@/i18n/en";
+import { t, tCount, type MessageKey } from "@/i18n/en";
 import type {
   SkillAdoptResult,
   SkillAdoptedFolder,
@@ -423,8 +423,11 @@ export function AdoptPanel({ scope, client, names: only, identicalOnly = false, 
       const { adopted, kept } = resultCounts(shown.folders);
       notify(
         kept > 0 || done.links.needsAttention
-          ? { tone: "info", message: t("adopt.doneAttention", { adopted, kept }) }
-          : { tone: "success", message: t("adopt.done", { count: adopted }) },
+          ? {
+              tone: "info",
+              message: t("adopt.doneAttention", { adopted: tCount(adopted, "count.skillFolder.one", "count.skillFolder.many"), kept }),
+            }
+          : { tone: "success", message: tCount(adopted, "adopt.doneOne", "adopt.done") },
       );
       await invalidateImports();
     } catch (error) {

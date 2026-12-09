@@ -220,7 +220,7 @@ describe("SkillsPage", () => {
     await screen.findByRole("article", { name: "alpha" });
     expect(transport.calls).not.toContain("checkSkillUpdates");
     await user.click(screen.getByRole("button", { name: "Check updates" }));
-    expect(await screen.findByText("1 skills have updates.")).toBeInTheDocument();
+    expect(await screen.findByText("1 skill has an update.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update (1)" })).toBeInTheDocument();
 
     const alpha = screen.getByRole("article", { name: "alpha" });
@@ -591,7 +591,7 @@ describe("SkillsPage", () => {
     expect(within(dialog).getByRole("heading", { name: t("adopt.result.title") })).toHaveFocus();
     expect(within(dialog).queryByRole("region", { name: t("adopt.result.kept") })).toBeNull();
     expect(within(dialog).queryByText("two-ways")).toBeNull();
-    expect(await screen.findByText(t("adopt.done", { count: 1 }))).toBeInTheDocument();
+    expect(await screen.findByText("Adopted 1 skill folder.")).toBeInTheDocument();
     expect(screen.queryByText(/stayed as they were/)).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: t("adopt.dialog.close") }));
 

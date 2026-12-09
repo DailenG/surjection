@@ -2216,6 +2216,15 @@ export function buildDemoDataset(): MockTransportOptions {
         fixedAliases.add(alias);
         return ok(MOCK_CHANGE);
       },
+      // Map a 1Password Environment: the names typed in the dialog become aliases.
+      mapOpEnvironment: async (_id, names) => ok({ mapped: names, kept: [], replaced: null, change: MOCK_CHANGE }),
+      // Install > Skill > Local: the system picker, answered with a folder or archive in Downloads.
+      pickSkillSource: async (kind) =>
+        ok({
+          token: `demo-${kind}`,
+          path: kind === "folder" ? "~/Downloads/release-notes" : "~/Downloads/release-notes.skill",
+          name: "release-notes",
+        }),
       listSkills: async (scope) => ok(skillList(scope)),
       listSkillToolDirs: async (scope) => ok(scope.kind === "project" ? PROJECT_SKILL_TOOL_DIRS : SKILL_TOOL_DIRS),
       /* M34 */

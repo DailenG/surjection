@@ -236,33 +236,19 @@ function LocalInstallPanel({ onView }: PanelProps) {
         <p>{t("install.local.manualDescription")}</p>
       </div>
       <form className="local-install-form" onSubmit={(event) => void handleSubmit(event)}>
-        <button
-          className={`local-install-dropzone${picked ? " is-selected" : ""}`}
-          type="button"
-          onClick={() => void pick("folder")}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 4v10m0-10 4 4m-4-4-4 4M5 18h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          {picked ? (
-            <strong className="local-install-dropzone__selected">
-              <span>{t("install.local.selected")}</span>
-              <span><PlaceholderPath path={picked.path} focusable={false} /></span>
-            </strong>
-          ) : (
-            <strong>{t("install.local.pickTitle")}</strong>
-          )}
-          <span>{t("install.local.pickHint")}</span>
-        </button>
-        <div className="local-install-form__section">
-          <div className="local-install-form__path-row">
-            <button
-              className="secondary-button local-install-form__icon-button"
-              type="button"
-              aria-label={t("install.local.chooseFolder")}
-              title={t("install.local.chooseFolder")}
-              onClick={() => void pick("folder")}
-            >
+        <div className={`local-install-source${picked ? " is-selected" : ""}`}>
+          <div className="local-install-source__text">
+            {picked ? (
+              <p className="local-install-source__selected">
+                {t("install.local.selected")} <PlaceholderPath path={picked.path} className="local-install-source__path" />
+              </p>
+            ) : (
+              <strong>{t("install.local.pickTitle")}</strong>
+            )}
+            <span>{t("install.local.pickHint")}</span>
+          </div>
+          <div className="local-install-source__actions">
+            <button className="secondary-button" type="button" onClick={() => void pick("folder")}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M4 7.5A2.5 2.5 0 0 1 6.5 5h3.2l1.5 1.5h6.3A2.5 2.5 0 0 1 20 9v7.5A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z"
@@ -272,18 +258,14 @@ function LocalInstallPanel({ onView }: PanelProps) {
                   strokeLinejoin="round"
                 />
               </svg>
+              {t("install.local.chooseFolder")}
             </button>
-            <button
-              className="secondary-button local-install-form__icon-button"
-              type="button"
-              aria-label={t("install.local.chooseArchive")}
-              title={t("install.local.chooseArchive")}
-              onClick={() => void pick("archive")}
-            >
+            <button className="secondary-button" type="button" onClick={() => void pick("archive")}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 4h6l4 4v12H8V4Zm6 0v4h4M5 7v13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M11 11h2m-2 3h2m-2 3h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
+              {t("install.local.chooseArchive")}
             </button>
           </div>
         </div>
