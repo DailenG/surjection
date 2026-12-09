@@ -78,13 +78,15 @@ SOFTWARE.
 
 ## Tauri
 
-- Origin: `tauri-bundler` 2.10.6 (https://github.com/tauri-apps/tauri), the bundler of `@tauri-apps/cli` 2.12.6
+- Origin: `tauri-bundler` 2.11.0 (https://github.com/tauri-apps/tauri), the bundler of `@tauri-apps/cli` 2.13.0
 - License: Apache-2.0 OR MIT (used here under MIT)
 - Copyright 2017 Cargo-Bundle developers; Copyright (c) 2017 - Present Tauri Apps Contributors
 
 | File in this repository | Origin | License | Copyright |
 |---|---|---|---|
-| `src-tauri/windows/installer.nsi` (one change: the per-user install folder, SPEC 16.1) | `src/bundle/windows/nsis/installer.nsi` | Apache-2.0 OR MIT | Copyright 2017 Cargo-Bundle developers; Copyright (c) 2017 - Present Tauri Apps Contributors |
+| `src-tauri/windows/installer.nsi` (the per-user install folder, the finish page wording, and the reinstall page and shortcut functions taken from the two files below; SPEC 16.1) | `crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi` | Apache-2.0 OR MIT | Copyright 2017 Cargo-Bundle developers; Copyright (c) 2017 - Present Tauri Apps Contributors |
+| `src-tauri/windows/reinstall.nsh` (upgrades preselect "Upgrade in place", SPEC 16.1) | `crates/tauri-bundler/src/bundle/windows/nsis/includes/pages/reinstall.nsh` | Apache-2.0 OR MIT | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| `src-tauri/windows/shortcuts.nsh` (the Start menu shortcut's log line) | `crates/tauri-bundler/src/bundle/windows/nsis/includes/shortcuts.nsh` | Apache-2.0 OR MIT | Copyright (c) 2017 - Present Tauri Apps Contributors |
 
 ### License text
 
