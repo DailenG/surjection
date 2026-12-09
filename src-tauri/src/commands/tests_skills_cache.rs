@@ -313,6 +313,34 @@ fn project_folders_changed_outside_show_on_the_next_request() {
     assert_eq!(shown[0].0, "local");
 }
 
+/// A manifest that is a link to a file elsewhere: an edit of that file
+/// shows too. Skipped where this account may not make file links
+/// (Windows without Developer Mode).
+#[test]
+fn a_linked_manifest_edited_outside_shows_on_the_next_request() {
+    let fx = Fx::new();
+    install_notes(&fx);
+    let root = fx.th.projects().join("web");
+    std::fs::create_dir_all(&root).unwrap();
+    let done = projects::init(&fx.core, &root, false, None).unwrap();
+    let scope = SkillScope::Project { id: done.id };
+    let manifest = root.join(".surjection").join("project.local.toml");
+    let elsewhere = fx.th.projects().join("project.local.toml");
+    std::fs::rename(&manifest, &elsewhere).unwrap();
+    #[cfg(windows)]
+    let linked = std::os::windows::fs::symlink_file(&elsewhere, &manifest).is_ok();
+    #[cfg(unix)]
+    let linked = std::os::unix::fs::symlink(&elsewhere, &manifest).is_ok();
+    if !linked {
+        return;
+    }
+    let before = skills::list(&fx.core, &scope).unwrap().project.unwrap();
+    let text = std::fs::read_to_string(&elsewhere).unwrap();
+    std::fs::write(&elsewhere, format!("{text}\n# edited by hand\n")).unwrap();
+    let after = skills::list(&fx.core, &scope).unwrap().project.unwrap();
+    assert_ne!(after.hash, before.hash);
+}
+
 /// An edit of the store's files that nobody committed changes no key; the
 /// Refresh button (and the drift watcher's event) drops the kept listings.
 #[test]

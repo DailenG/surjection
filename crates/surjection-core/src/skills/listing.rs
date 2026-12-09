@@ -3,11 +3,12 @@
 //! link target and `SKILL.md` description.
 //!
 //! Per entry, sorted by name: its name; for a link or junction, its target
-//! (as [`super::entry`] reads it); for a folder, and for a link whose
-//! target is outside `skip` (the store, whose content its head commit
-//! covers), the size and modification time of its `SKILL.md`; for a file,
-//! its own. No content is read. An edit that keeps a `SKILL.md`'s size and
-//! modification time is not seen, as in [`super::hash_cache`].
+//! (as [`super::entry`] reads it); for a folder, and for a link to a folder
+//! outside `skip` (the store, whose content its head commit covers), the
+//! size and modification time of its `SKILL.md`; for a file, and a link to
+//! a file outside `skip`, the file's own. No content is read. An edit that
+//! keeps a file's size and modification time is not seen, as in
+//! [`super::hash_cache`].
 
 use std::ffi::OsString;
 use std::io;
@@ -26,8 +27,8 @@ pub struct Listed {
     pub name: OsString,
     /// Where a link or junction points.
     pub link: Option<PathBuf>,
-    /// The file itself, or the `SKILL.md` of a folder or of a link out of
-    /// `skip`.
+    /// The file itself, or the `SKILL.md` of a folder; behind a link, only
+    /// when it points out of `skip`.
     pub stamp: Option<Stamp>,
 }
 
@@ -55,7 +56,7 @@ pub fn folder(fs: &dyn Fs, dir: &Path, skip: &Path) -> Listing {
         let (link, stamp) = if meta.file_type().is_symlink() {
             let target = std::fs::read_link(&path).map_err(|err| err.kind())?;
             let target = plain_target(&path, target);
-            let stamp = (!target.starts_with(skip)).then(|| self::stamp(&path.join(SKILL_FILE)));
+            let stamp = (!target.starts_with(skip)).then(|| followed(&path));
             (Some(target), stamp)
         } else if meta.is_dir() {
             (None, Some(self::stamp(&path.join(SKILL_FILE))))
@@ -70,6 +71,16 @@ pub fn folder(fs: &dyn Fs, dir: &Path, skip: &Path) -> Listing {
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(out)
+}
+
+/// The [`Stamp`] of what the link at `path` points to: a file's own, a
+/// folder's `SKILL.md`.
+fn followed(path: &Path) -> Stamp {
+    match std::fs::metadata(path) {
+        Ok(meta) if meta.is_dir() => stamp(&path.join(SKILL_FILE)),
+        Ok(meta) => Ok((meta.len(), meta.modified().ok())),
+        Err(err) => Err(err.kind()),
+    }
 }
 
 fn stamp(path: &Path) -> Stamp {
