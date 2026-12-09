@@ -2,7 +2,8 @@
 //! 11.9 to 11.11): providers (detection only), the alias list, "Check all"
 //! (which resolves and may make 1Password ask for approval, so it runs on
 //! request only), the quick fixes (a reference, a value into the keyring,
-//! an environment variable; on this machine only when asked), the
+//! an environment variable; on this machine only when asked), "Change…"
+//! on any alias, which can delete the keyring entry it replaces (#56), the
 //! 1Password service account token, the 1Password account, "Map a
 //! 1Password Environment", and an alias as a Windows user variable (#58).
 //!
@@ -265,6 +266,17 @@ pub struct UserVariableRemoved {
     pub change: Option<ChangeResult>,
 }
 
+/// What "Change…" did (#56). Never a value. A keyring entry that could
+/// not be deleted is a warning of `change`: the new reference is saved.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ReferenceChanged {
+    pub change: ChangeResult,
+    /// The keyring reference whose entry is gone from this machine now
+    /// (`keyring://...`), with `clear_keyring`.
+    pub keyring_cleared: Option<String>,
+}
+
 fn machine_id(core: &Core) -> Result<Option<String>, CoreError> {
     Ok(Machine::load(core.fs.as_ref(), &core.home.state_dir())?.map(|machine| machine.id))
 }
@@ -471,6 +483,73 @@ pub fn set_reference(
     };
     let store = core.open_store_for_change()?;
     commit_alias(core, &store, alias, &update, scope)
+}
+
+/// "Change…" on an alias row (#56): points `alias` at `reference` like
+/// [`set_reference`]. With `clear_keyring`, then deletes the keyring entry
+/// this machine no longer uses ([`catalog::released_keyring`]): after the
+/// commit, so a failed change keeps the value.
+pub fn change_reference(
+    core: &Core,
+    alias: &str,
+    reference: &str,
+    scope: SecretScope,
+    clear_keyring: bool,
+) -> CmdResult<ReferenceChanged> {
+    ids::check(IdKind::SecretAlias, alias)?;
+    let update = AliasUpdate {
+        reference: SecretRef::parse(reference.trim())?,
+        description: None,
+        env_name: None,
+    };
+    let store = core.open_store_for_change()?;
+    let before = if clear_keyring {
+        Some(Catalog::load(&store, machine_id(core)?.as_deref())?)
+    } else {
+        None
+    };
+    let mut change = commit_alias(core, &store, alias, &update, scope)?;
+    let keyring_cleared = match before {
+        None => None,
+        Some(before) => match release_keyring(core, &store, &before, alias) {
+            Ok(cleared) => cleared,
+            Err(err) => {
+                let warning = CoreError::new(
+                    err.code(),
+                    format!(
+                        "{alias} is saved, but its keyring entry could not be deleted: {}",
+                        err.message()
+                    ),
+                );
+                change = change.with_warnings(&core.env, &[warning]);
+                None
+            }
+        },
+    };
+    Ok(ReferenceChanged {
+        change,
+        keyring_cleared,
+    })
+}
+
+/// Deletes the keyring entry `alias` stopped using since `before`; the
+/// reference text when there was one to delete (or it was already gone).
+fn release_keyring(
+    core: &Core,
+    store: &Store<'_>,
+    before: &Catalog,
+    alias: &str,
+) -> Result<Option<String>, CoreError> {
+    let after = Catalog::load(store, machine_id(core)?.as_deref())?;
+    let Some(released) = catalog::released_keyring(before, &after, alias) else {
+        return Ok(None);
+    };
+    let (service, account) = keyring_parts(&released)?;
+    core.delivery
+        .keyring()
+        .delete(service, account)
+        .map_err(|resolution| resolution.into_error(&format!("cannot clear {alias}")))?;
+    Ok(Some(released.to_string()))
 }
 
 /// Stores `value` in the OS keyring as `keyring://surjection/<ALIAS>` and
@@ -806,6 +885,23 @@ pub async fn set_secret_reference(
 ) -> CmdResult<ChangeResult> {
     blocking(&state, "set_secret_reference", move |core| {
         set_reference(core, &alias, &reference, scope, env_name.as_deref())
+    })
+    .await
+}
+
+/// "Change…" (#56): a new reference, optionally deleting the keyring entry
+/// it replaces on this machine.
+#[tauri::command]
+#[specta::specta]
+pub async fn change_secret_reference(
+    state: tauri::State<'_, AppState>,
+    alias: String,
+    reference: String,
+    scope: SecretScope,
+    clear_keyring: bool,
+) -> CmdResult<ReferenceChanged> {
+    blocking(&state, "change_secret_reference", move |core| {
+        change_reference(core, &alias, &reference, scope, clear_keyring)
     })
     .await
 }

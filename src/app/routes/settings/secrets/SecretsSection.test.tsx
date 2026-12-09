@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { SecretsSection } from "@/app/routes/settings/secrets/SecretsSection";
 import { t } from "@/i18n/en";
@@ -235,11 +236,11 @@ describe("SecretsSection: Windows user variables (#58)", () => {
     return transport.invocations.filter((call) => call.command === "setSecretUserVariable").map((call) => call.args);
   }
 
-  it("offers no row actions where the machine has no user variables", async () => {
+  it("offers no user variable actions where the machine has no user variables", async () => {
     renderSection();
     const table = await screen.findByRole("table", { name: t("settings.secrets.aliases.label") });
     expect(within(table).queryByRole("button", { name: /user variable/ })).toBeNull();
-    expect(within(table).queryByRole("columnheader", { name: t("settings.secrets.aliases.column.actions") })).toBeNull();
+    expect(within(table).getAllByRole("button", { name: /^Change where/ })).toHaveLength(2);
   });
 
   it("marks rows set as user variables and offers the matching action", async () => {
@@ -344,6 +345,127 @@ describe("SecretsSection: Windows user variables (#58)", () => {
         ["SLACK_TOKEN", false, false],
         ["SLACK_TOKEN", false, true],
       ]),
+    );
+  });
+});
+
+describe("SecretsSection: add an alias and change where it points (#56)", () => {
+  const VALUE = "typed-secret-value-0056";
+
+  function calls(transport: { invocations: { command: string; args: unknown[] }[] }, command: string) {
+    return transport.invocations.filter((call) => call.command === command).map((call) => call.args);
+  }
+
+  async function openChange(user: UserEvent, alias: string) {
+    await user.click(await screen.findByRole("button", { name: t("settings.secrets.alias.changeAria", { alias }) }));
+    return screen.findByRole("dialog", { name: t("settings.secrets.alias.changeTitle", { alias }) });
+  }
+
+  it("moves a keyring alias to an environment variable and deletes the keyring value when asked", async () => {
+    const { user, transport } = renderSection({
+      commands: {
+        changeSecretReference: async () =>
+          ok({ change: MOCK_CHANGE, keyringCleared: "keyring://surjection/GITHUB_PAT" }),
+      },
+    });
+    const dialog = await openChange(user, "GITHUB_PAT");
+    expect(within(dialog).getByText("keyring://surjection/GITHUB_PAT")).toBeInTheDocument();
+    // The alias comes from this machine's overlay: the change stays on this machine by default.
+    expect(within(dialog).getByRole("checkbox", { name: t("settings.secrets.fix.thisMachine") })).toBeChecked();
+    expect(within(dialog).getByRole("radio", { name: t("settings.secrets.fix.keyring") })).toBeChecked();
+    expect(within(dialog).queryByRole("checkbox", { name: /Delete the keyring value/ })).toBeNull();
+
+    await user.click(within(dialog).getByRole("radio", { name: t("settings.secrets.fix.env") }));
+    const save = within(dialog).getByRole("button", { name: t("settings.secrets.save") });
+    expect(save).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(t("settings.secrets.fix.envInput")), "GITHUB_TOKEN");
+    await user.click(within(dialog).getByRole("checkbox", { name: /Delete the keyring value/ }));
+    await user.click(save);
+    await waitFor(() =>
+      expect(calls(transport, "changeSecretReference")).toEqual([["GITHUB_PAT", "env:GITHUB_TOKEN", "this_machine", true]]),
+    );
+    expect(await screen.findByText(new RegExp(t("settings.secrets.alias.changedCleared", { alias: "GITHUB_PAT" })))).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("offers no keyring deletion for a shared change under this machine's own reference", async () => {
+    const { user, transport } = renderSection();
+    const dialog = await openChange(user, "GITHUB_PAT");
+    await user.click(within(dialog).getByRole("checkbox", { name: t("settings.secrets.fix.thisMachine") }));
+    expect(
+      within(dialog).getByText(t("settings.secrets.alias.sharedHint", { reference: "keyring://surjection/GITHUB_PAT" })),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("radio", { name: t("settings.secrets.fix.op") }));
+    expect(within(dialog).queryByRole("checkbox", { name: /Delete the keyring value/ })).toBeNull();
+    await user.type(within(dialog).getByLabelText(t("settings.secrets.fix.opInput")), "op://Dev/GitHub/new");
+    await user.click(within(dialog).getByRole("button", { name: t("settings.secrets.save") }));
+    await waitFor(() =>
+      expect(calls(transport, "changeSecretReference")).toEqual([["GITHUB_PAT", "op://Dev/GitHub/new", "store", false]]),
+    );
+  });
+
+  it("starts from the current variable and saves only a real change", async () => {
+    const { user, transport } = renderSection();
+    const dialog = await openChange(user, "SLACK_TOKEN");
+    expect(within(dialog).getByRole("radio", { name: t("settings.secrets.fix.env") })).toBeChecked();
+    const name = within(dialog).getByLabelText(t("settings.secrets.fix.envInput"));
+    expect(name).toHaveValue("SLACK_TOKEN");
+    const save = within(dialog).getByRole("button", { name: t("settings.secrets.save") });
+    expect(save).toBeDisabled();
+    // Not on the keyring: nothing to delete.
+    expect(within(dialog).queryByRole("checkbox", { name: /Delete the keyring value/ })).toBeNull();
+
+    // A new keyring value is masked and leaves the field before it is sent.
+    await user.click(within(dialog).getByRole("radio", { name: t("settings.secrets.fix.keyring") }));
+    const value = within(dialog).getByLabelText(t("settings.secrets.fix.keyringInput"));
+    expect(value).toHaveAttribute("type", "password");
+    await user.type(value, VALUE);
+    await user.click(save);
+    await waitFor(() => expect(calls(transport, "setSecretKeyringValue")).toEqual([["SLACK_TOKEN", VALUE, "store"]]));
+    expect(calls(transport, "changeSecretReference")).toEqual([]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.body.textContent).not.toContain(VALUE);
+  });
+
+  it("adds an alias, refusing a bad or taken name", async () => {
+    const { user, transport } = renderSection();
+    await user.click(await screen.findByRole("button", { name: t("settings.secrets.alias.add") }));
+    const dialog = await screen.findByRole("dialog", { name: t("settings.secrets.alias.addTitle") });
+    const name = within(dialog).getByLabelText(t("settings.secrets.alias.name"));
+    const add = within(dialog).getByRole("button", { name: t("settings.secrets.alias.addSubmit") });
+    await user.type(name, "1BAD");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(t("settings.secrets.alias.badName"));
+    await user.clear(name);
+    await user.type(name, "SLACK_TOKEN");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(t("settings.secrets.alias.taken", { alias: "SLACK_TOKEN" }));
+    await user.clear(name);
+    await user.type(name, "SENTRY_TOKEN");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(add).toBeDisabled();
+    await user.click(within(dialog).getByRole("radio", { name: t("settings.secrets.fix.op") }));
+    const reference = within(dialog).getByLabelText(t("settings.secrets.fix.opInput"));
+    await user.type(reference, "not-a-reference");
+    expect(add).toBeDisabled();
+    await user.clear(reference);
+    await user.type(reference, "op://Dev/Sentry/token");
+    await user.click(add);
+    await waitFor(() =>
+      expect(calls(transport, "changeSecretReference")).toEqual([["SENTRY_TOKEN", "op://Dev/Sentry/token", "store", false]]),
+    );
+    expect(await screen.findByText(new RegExp(t("settings.secrets.alias.added", { alias: "SENTRY_TOKEN" })))).toBeInTheDocument();
+  });
+
+  it("adds an alias servers use but no catalog defines, from its row", async () => {
+    const { user, transport } = renderSection();
+    await user.click(await screen.findByRole("button", { name: t("settings.secrets.alias.addUndefinedAria", { alias: "LINEAR_KEY" }) }));
+    const dialog = await screen.findByRole("dialog", { name: t("settings.secrets.alias.addTitle") });
+    expect(within(dialog).getByLabelText(t("settings.secrets.alias.name"))).toHaveValue("LINEAR_KEY");
+    await user.click(within(dialog).getByRole("radio", { name: t("settings.secrets.fix.env") }));
+    await user.type(within(dialog).getByLabelText(t("settings.secrets.fix.envInput")), "LINEAR_API_KEY");
+    await user.click(within(dialog).getByRole("checkbox", { name: t("settings.secrets.fix.thisMachine") }));
+    await user.click(within(dialog).getByRole("button", { name: t("settings.secrets.alias.addSubmit") }));
+    await waitFor(() =>
+      expect(calls(transport, "changeSecretReference")).toEqual([["LINEAR_KEY", "env:LINEAR_API_KEY", "this_machine", false]]),
     );
   });
 });

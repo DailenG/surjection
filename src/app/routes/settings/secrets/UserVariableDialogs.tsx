@@ -10,12 +10,10 @@ import { useConfirm } from "@/app/components/ConfirmDialog";
 import { useNotifications } from "@/app/components/notifications";
 import { failureText } from "@/app/routes/projects/labels";
 import { SettingsDialog } from "@/app/routes/settings/SettingsDialog";
+import { ENV_NAME } from "@/app/routes/settings/secrets/labels";
 import { t } from "@/i18n/en";
 import type { AliasEntry } from "@/ipc/bindings";
 import { IpcFailure, unwrap, useTransport } from "@/ipc/transport";
-
-/** An environment variable name, as core checks it. */
-const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 export type SetUserVariableDialogProps = {
   alias: AliasEntry;

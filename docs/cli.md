@@ -2062,6 +2062,7 @@ Options:
       --yes                        Answer yes to confirmations (rolling back an older apply run)
       --description <DESCRIPTION>  
       --env-name <ENV_NAME>        Environment variable name for env delivery [default: the alias]
+      --clear-keyring              Then delete the OS keyring entry the alias pointed at on this machine (as `clear` does), once no alias points there. It runs after the change is saved, so a failed change keeps the value
   -h, --help                       Print help
 ```
 

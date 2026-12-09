@@ -9,7 +9,17 @@ import { useState } from "react";
 import { useChangeNotice } from "@/app/apply/changeNotice";
 import { useNotifications } from "@/app/components/notifications";
 import { failureText } from "@/app/routes/projects/labels";
-import { STATUS_TONES, neededByText, statusLabel } from "@/app/routes/settings/secrets/labels";
+import {
+  FIX_INPUT_KEYS,
+  FIX_KEYS,
+  FIX_KINDS,
+  STATUS_TONES,
+  fixReference,
+  fixValueValid,
+  neededByText,
+  statusLabel,
+  type FixKind,
+} from "@/app/routes/settings/secrets/labels";
 import { t } from "@/i18n/en";
 import type { AliasCheck, SecretScope } from "@/ipc/bindings";
 import { unwrap, useTransport } from "@/ipc/transport";
@@ -37,22 +47,6 @@ export function SecretsChecklist({ checks, onChanged }: SecretsChecklistProps) {
   );
 }
 
-type FixKind = "keyring" | "op" | "env";
-
-const FIX_KEYS = {
-  keyring: "settings.secrets.fix.keyring",
-  op: "settings.secrets.fix.op",
-  env: "settings.secrets.fix.env",
-} as const satisfies Record<FixKind, string>;
-
-const FIX_INPUT_KEYS = {
-  keyring: "settings.secrets.fix.keyringInput",
-  op: "settings.secrets.fix.opInput",
-  env: "settings.secrets.fix.envInput",
-} as const satisfies Record<FixKind, string>;
-
-const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
 function CheckRow({ check, onChanged }: { check: AliasCheck; onChanged: () => void }) {
   const { commands } = useTransport();
   const { notify } = useNotifications();
@@ -72,7 +66,7 @@ function CheckRow({ check, onChanged }: { check: AliasCheck; onChanged: () => vo
       unwrap(
         kind === "keyring"
           ? await commands.setSecretKeyringValue(check.alias, value, scope)
-          : await commands.setSecretReference(check.alias, kind === "env" ? `env:${value}` : value, scope, null),
+          : await commands.setSecretReference(check.alias, fixReference(kind, value), scope, null),
       ),
     onSuccess: (result) => {
       reportChange(result, t("settings.secrets.fix.saved", { alias: check.alias }));
@@ -83,8 +77,7 @@ function CheckRow({ check, onChanged }: { check: AliasCheck; onChanged: () => vo
   });
 
   const value = fix === "keyring" ? text : text.trim();
-  const valid =
-    fix === "keyring" ? value !== "" : fix === "op" ? value.startsWith("op://") : fix === "env" && ENV_NAME.test(value);
+  const valid = fix !== null && fixValueValid(fix, value);
 
   return (
     <article className="secrets-check" aria-label={check.alias}>
@@ -102,7 +95,7 @@ function CheckRow({ check, onChanged }: { check: AliasCheck; onChanged: () => vo
       {needsFix && !skipped ? (
         <div className="secrets-check__fixes">
           <div className="settings-actions">
-            {(["keyring", "op", "env"] as const).map((kind) => (
+            {FIX_KINDS.map((kind) => (
               <button
                 key={kind}
                 className={`secondary-button secondary-button--compact${fix === kind ? " is-selected" : ""}`}

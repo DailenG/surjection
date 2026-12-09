@@ -318,6 +318,38 @@ export const SHOTS = [
     ],
     crop: "closest=.settings-secrets-block|Secrets checklist",
   },
+  // Add alias… with a 1Password reference (how-to/secrets.md, #56).
+  {
+    id: "secrets-add-alias",
+    query: INSTANT,
+    viewport: { width: 1280, height: 900 },
+    steps: [
+      ...openSettingsSection("Secrets"),
+      { click: "text=Add alias…" },
+      { waitFor: DIALOG },
+      { fill: "label=Alias", text: "NOTION_TOKEN" },
+      { click: "text=Choose a 1Password item" },
+      { fill: "label=1Password item reference", text: "op://Work/Notion/token" },
+    ],
+    crop: DIALOG,
+    pad: 24,
+  },
+  // Change… on a keyring alias, moving it to a variable (how-to/secrets.md, #56).
+  {
+    id: "secrets-change-alias",
+    query: INSTANT,
+    viewport: { width: 1280, height: 900 },
+    steps: [
+      ...openSettingsSection("Secrets"),
+      { click: "text=Change where GITHUB_TOKEN points" },
+      { waitFor: DIALOG },
+      { click: "text=Use environment variable" },
+      { fill: "label=Environment variable name", text: "GITHUB_TOKEN" },
+      { click: "has=Delete the keyring value on this machine" },
+    ],
+    crop: DIALOG,
+    pad: 24,
+  },
   // Undo (how-to/undo.md, getting-started.md, user-guide.md).
   {
     id: "undo-notification",

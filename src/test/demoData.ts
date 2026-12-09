@@ -65,6 +65,8 @@ import type {
   AddressCheck,
   AnalyzedInput,
   ClientSignIn,
+  /* #56 */
+  SecretScope,
 } from "@/ipc/bindings";
 import {
   MOCK_CHANGE,
@@ -1433,9 +1435,22 @@ const fixedAliases = new Set<string>();
 /** Windows user variables by alias (#58), changed by "Set as user variable…" and "Remove user variable". */
 const userVariables = new Map<string, string>([["GATEWAY_KEY", "GATEWAY_KEY"]]);
 
-/** The demo's aliases as Settings > Secrets lists them: a user variable makes the alias read env:NAME here. */
+/** Aliases "Add alias…", "Change…" or a checklist fix saved during this session (#56), by alias. */
+const editedAliases = new Map<string, AliasEntry>();
+
+/** The servers that use an alias no catalog defines yet (the demo's "Used but not defined" list). */
+const UNDEFINED_ALIAS_SERVERS: Record<string, string[]> = { LINEAR_API_KEY: ["linear"] };
+
+/**
+ * The demo's aliases as Settings > Secrets lists them: a user variable makes the alias read env:NAME here, and an
+ * edit from this session replaces the row (or adds one).
+ */
 function demoAliases(): AliasEntry[] {
-  return ALIASES.map((alias) => {
+  const listed = ALIASES.map((alias): AliasEntry => {
+    const edited = editedAliases.get(alias.alias);
+    if (edited) {
+      return edited;
+    }
     const name = userVariables.get(alias.alias) ?? null;
     if (name === alias.userVariable) {
       return alias;
@@ -1444,6 +1459,33 @@ function demoAliases(): AliasEntry[] {
       ? { ...alias, reference: `env:${name}`, source: "machine", storeReference: alias.reference, userVariable: name }
       : { ...alias, userVariable: null };
   });
+  const added = [...editedAliases.values()].filter((edited) => !ALIASES.some((alias) => alias.alias === edited.alias));
+  return [...listed, ...added];
+}
+
+/** Points `alias` at `reference` for every machine or this one only, as `stage_set` does. */
+function editAlias(alias: string, reference: string, scope: SecretScope) {
+  const base = demoAliases().find((entry) => entry.alias === alias);
+  const shared = base ? (base.source === "machine" ? base.storeReference : base.reference) : null;
+  const entry: AliasEntry = base ?? {
+    alias,
+    reference,
+    source: "store",
+    storeReference: null,
+    description: null,
+    envName: alias,
+    servers: UNDEFINED_ALIAS_SERVERS[alias] ?? [],
+    userVariable: null,
+  };
+  editedAliases.set(
+    alias,
+    scope === "this_machine"
+      ? { ...entry, reference, source: "machine", storeReference: shared }
+      : entry.source === "machine" && base
+        ? { ...entry, storeReference: reference }
+        : { ...entry, reference, source: "store", storeReference: null },
+  );
+  fixedAliases.add(alias);
 }
 
 // What the Migrate from SkillDock wizard finds: migrated, review and skipped
@@ -2189,7 +2231,7 @@ export function buildDemoDataset(): MockTransportOptions {
       secretsOverview: async () =>
         ok({
           aliases: demoAliases(),
-          undefined: ["LINEAR_API_KEY"],
+          undefined: Object.keys(UNDEFINED_ALIAS_SERVERS).filter((alias) => !editedAliases.has(alias)),
           environment: null,
           opAccount: "work.1password.com",
           serviceAccountSet: true,
@@ -2208,12 +2250,12 @@ export function buildDemoDataset(): MockTransportOptions {
       },
       secretProviders: async () => ok(DEMO_PROVIDERS),
       checkSecrets: async () => ok(aliasChecks(fixedAliases)),
-      setSecretKeyringValue: async (alias) => {
-        fixedAliases.add(alias);
+      setSecretKeyringValue: async (alias, _value, scope) => {
+        editAlias(alias, `keyring://surjection/${alias}`, scope);
         return ok(MOCK_CHANGE);
       },
-      setSecretReference: async (alias) => {
-        fixedAliases.add(alias);
+      setSecretReference: async (alias, reference, scope) => {
+        editAlias(alias, reference, scope);
         return ok(MOCK_CHANGE);
       },
       // Map a 1Password Environment: the names typed in the dialog become aliases.
@@ -2225,6 +2267,12 @@ export function buildDemoDataset(): MockTransportOptions {
           path: kind === "folder" ? "~/Downloads/release-notes" : "~/Downloads/release-notes.skill",
           name: "release-notes",
         }),
+      changeSecretReference: async (alias, reference, scope, clearKeyring) => {
+        const before = demoAliases().find((entry) => entry.alias === alias)?.reference ?? null;
+        editAlias(alias, reference, scope);
+        const keyringCleared = clearKeyring && before?.startsWith("keyring://") ? before : null;
+        return ok({ change: MOCK_CHANGE, keyringCleared });
+      },
       listSkills: async (scope) => ok(skillList(scope)),
       listSkillToolDirs: async (scope) => ok(scope.kind === "project" ? PROJECT_SKILL_TOOL_DIRS : SKILL_TOOL_DIRS),
       /* M34 */
