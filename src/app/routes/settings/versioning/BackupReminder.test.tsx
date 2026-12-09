@@ -1,4 +1,4 @@
-// The backup reminder (1.4.1): when it shows, what each choice does, and
+// The backup reminder (1.5.0): when it shows, what each choice does, and
 // when it stays quiet.
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";

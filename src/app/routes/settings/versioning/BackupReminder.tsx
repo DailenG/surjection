@@ -1,4 +1,4 @@
-// The backup reminder (1.4.1): once the store holds changes a remote lacks
+// The backup reminder (1.5.0): once the store holds changes a remote lacks
 // and has stayed unchanged a few seconds (a burst of changes counts once), an
 // info toast offers Back up now, with View changes and Dismiss for today in
 // its menu. × quiets it until the app restarts; a toast that times out comes

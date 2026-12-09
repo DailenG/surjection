@@ -1,5 +1,5 @@
 // Push to one remote or all of them, shared by Settings > Versioning &
-// Backup and the backup reminder (1.4.1): a toast per failed remote, one for
+// Backup and the backup reminder (1.5.0): a toast per failed remote, one for
 // those pushed, then the status refetched.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";

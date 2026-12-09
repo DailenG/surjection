@@ -39,7 +39,7 @@ export type NotifyInput = {
   onAction?: () => void;
   /** A second action beside the first (1.3.0: a dangerous background scan's Disable everywhere). */
   secondary?: NotificationAction;
-  /** More actions in a menu beside the first one (1.4.1: the backup reminder). */
+  /** More actions in a menu beside the first one (1.5.0: the backup reminder). */
   menu?: NotificationMenu;
   /** Runs when the user closes the toast with ×, not when it times out or an action closes it. */
   onClose?: () => void;
