@@ -458,6 +458,42 @@ fn folder_remote_status_follows_pushes_and_reachability() {
     assert_eq!(status.ahead, Some(0));
 }
 
+#[test]
+fn unpushed_changes_list_what_a_push_would_bring() {
+    let fx = Fx::new();
+    servers::save(&fx.core, &draft("fake", &["claude-code"]), true).unwrap();
+    let folder = backup_folder(&fx, "usb");
+    remotes::add_folder(
+        &fx.core,
+        "usb",
+        &folder,
+        FolderModeDto::RepoPerMachine,
+        false,
+    )
+    .unwrap();
+    let never = remotes::unpushed(&fx.core, "usb").unwrap();
+    assert_eq!(never.ahead, None, "never pushed");
+    assert!(never.changes.is_empty());
+
+    assert!(remotes::push(&fx.core, None).unwrap()[0].ok);
+    servers::save(&fx.core, &draft("other", &["claude-code"]), true).unwrap();
+    let unpushed = remotes::unpushed(&fx.core, "usb").unwrap();
+    assert_eq!(unpushed.ahead, Some(1));
+    let entities: Vec<&str> = unpushed.changes.iter().map(|c| c.entity.as_str()).collect();
+    assert!(entities.contains(&"server/other"), "{entities:?}");
+    assert!(
+        !entities.contains(&"server/fake"),
+        "already pushed: {entities:?}"
+    );
+
+    assert!(remotes::push(&fx.core, None).unwrap()[0].ok);
+    let after = remotes::unpushed(&fx.core, "usb").unwrap();
+    assert_eq!(after.ahead, Some(0));
+    assert!(after.changes.is_empty());
+    let err = remotes::unpushed(&fx.core, "nope").unwrap_err();
+    assert_eq!(err.code, surjection_core::ErrorCode::NotFound);
+}
+
 /// Machine A with a server that needs a keyring secret, pushed to a folder
 /// remote; returns the remote folder.
 fn machine_with_secret(fx: &Fx) -> PathBuf {
@@ -529,7 +565,8 @@ fn restore_from_remote_lists_machines_and_shows_missing_secrets() {
         listing
             .machines
             .iter()
-            .all(|m| !m.same_store && !m.this_machine)
+            .all(|m| !m.other_store && !m.this_machine),
+        "a machine without a store can restore any of them"
     );
     let desk_row = listing
         .machines
@@ -606,7 +643,7 @@ fn restore_from_a_configured_remote_into_an_existing_store_merges() {
     let source = SourceRef::Remote("usb".to_owned());
     let listing = remotes::machines(&laptop.core, &source).unwrap();
     let desk_row = listing.machines.iter().find(|m| m.label == "desk").unwrap();
-    assert!(desk_row.same_store);
+    assert!(!desk_row.other_store);
     let result = remotes::restore(&laptop.core, &source, Some(&desk_row.machine_id)).unwrap();
     assert_eq!(result.kind, RestoreFromKind::Merged);
     assert!(
@@ -616,6 +653,13 @@ fn restore_from_a_configured_remote_into_an_existing_store_merges() {
             .iter()
             .any(|s| s.id == "later")
     );
+    // A machine that started its own store sees the desk as another store.
+    let stranger = Fx::on_host("stranger");
+    servers::save(&stranger.core, &draft("own", &["claude-code"]), true).unwrap();
+    let elsewhere = stranger.th.root().join("remote");
+    copy_dir(&remote, &elsewhere);
+    let listing = remotes::machines(&stranger.core, &SourceRef::Folder(elsewhere)).unwrap();
+    assert!(listing.machines.iter().all(|m| m.other_store));
     // A git remote holds no machine folders.
     let err = remotes::machines(&laptop.core, &SourceRef::Remote("nope".to_owned())).unwrap_err();
     assert_eq!(err.code, surjection_core::ErrorCode::NotFound);

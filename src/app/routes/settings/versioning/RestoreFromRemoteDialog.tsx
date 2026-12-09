@@ -225,13 +225,15 @@ function RestoreForm({ onClose, onRestored, onOpenPending }: Omit<RestoreFromRem
                     />
                   </td>
                   <td>
-                    <span className="settings-machines__label">{machine.label}</span>
-                    {machine.thisMachine ? (
-                      <span className="status-badge tone-info">{t("settings.versioning.restore.thisMachine")}</span>
-                    ) : null}
-                    {!machine.sameStore ? (
-                      <span className="status-badge tone-warning">{t("settings.versioning.restore.otherStore")}</span>
-                    ) : null}
+                    <div className="settings-machines__machine">
+                      <span className="settings-machines__label">{machine.label}</span>
+                      {machine.thisMachine ? (
+                        <span className="status-badge tone-info">{t("settings.versioning.restore.thisMachine")}</span>
+                      ) : null}
+                      {machine.otherStore ? (
+                        <span className="status-badge tone-warning">{t("settings.versioning.restore.otherStore")}</span>
+                      ) : null}
+                    </div>
                   </td>
                   <td>{platformLabels[machine.os as Platform] ?? machine.os}</td>
                   <td>{formatTime(machine.pushedAt)}</td>

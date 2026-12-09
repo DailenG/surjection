@@ -1284,6 +1284,34 @@ file backups).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="media/undo-history.dark.webp"><img src="media/undo-history.light.webp" alt="The History page with an apply selected and its actions: Show diff, Undo this apply, Restore this version, Restore entity, Tag and Download zip; tags and Applied or Partly applied marks on the rows." width="1280" height="800"></picture>
 
+### Automatic tags
+
+Before Surjection replaces or merges what the store holds, it tags the
+state you had, so you can go back to it. These automatic tags are named
+`auto/<reason>/<time>`, with the time in UTC (for example
+`auto/pre-pull/20261207T143000Z`):
+
+| Tag | Made before |
+|---|---|
+| `auto/pre-restore/...` | Restore this version, Restore entity..., Discard pending, and a restore from a remote into a store that already exists |
+| `auto/pre-rollback/...` | Undo this apply (`surject rollback`) |
+| `auto/pre-pull/...` | A pull that brings another machine's changes, including the pull a rejected git push runs first |
+| `auto/pre-migrate/...`, `auto/post-migrate/...` | The import from SkillDock (the state before it and after it) |
+
+They show next to their commit on the History page and in
+`surject tag --list`. To go back to one, restore it like any version:
+**Restore this version** on its row, or
+`surject restore auto/pre-pull/20261207T143000Z`.
+
+Automatic tags are kept for 90 days, as Settings, **Versioning & Backup**
+shows; the period is fixed. Each time Surjection makes a new automatic
+tag, it deletes the ones older than that. Deleting a tag removes only its
+name: the commit stays in History and can still be restored by its id.
+You can't delete an automatic tag yourself, and the tags you make are
+never deleted, so to keep a state longer, give it your own tag (**Tag** in
+History, or `surject tag NAME REV`). Tags go to your remotes with the
+store, so other machines see them after a pull.
+
 **Remotes** are optional and none is set up by default. Two kinds:
 
 - **Folder**: a local, network (UNC) or mounted folder, a USB drive, or a
@@ -1307,6 +1335,14 @@ this machine still needs.
 
 In the app: Settings, **Versioning & Backup** (Add remote, Push all, Pull
 all, Restore from remote...).
+
+When the store holds changes a remote doesn't have yet, the app reminds
+you a few seconds after your last change: **Changes not backed up to
+NAME**, with **Back up now** (a push) and, under its ▾, **View changes**
+(what a push would send, field by field, secret values masked) and
+**Dismiss for today**. Closing it with × keeps it quiet until the app
+restarts; if it goes away on its own, it comes back with your next change.
+It covers this machine's changes only, not changes other machines pushed.
 
 ## Skills
 

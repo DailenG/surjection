@@ -33,6 +33,8 @@ export const storeQueryKeys = {
   fileBackups: ["list_file_backups"],
   mergeConflicts: ["list_merge_conflicts"],
   remotes: ["remotes_overview"],
+  /** Prefix of `["unpushed_changes", remote]`: what a push would bring (1.4.1). */
+  unpushed: ["unpushed_changes"],
   secrets: ["secrets_overview"],
   /** Prefix of `["list_skills", scope]`. */
   skills: ["list_skills"],

@@ -100,7 +100,8 @@ surject restore <REV> --path server/github --apply         # one server from an 
 
 A rollback and a restore are commits too: undo the rollback's own apply
 the same way, or restore the `auto/pre-rollback/...` or
-`auto/pre-restore/...` tag Surjection made before it.
+`auto/pre-restore/...` tag Surjection made before it. These
+[automatic tags](../user-guide.md#automatic-tags) are kept for 90 days.
 
 ## More detail
 

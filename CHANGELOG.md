@@ -14,6 +14,28 @@ command keeps working.
 
 ## [Unreleased]
 
+### Added
+
+- **Backup reminder.** When the store holds changes a remote doesn't have
+  yet, a toast says so a few seconds after your last change: **Back up
+  now** pushes, and its menu has **View changes** (what a push would send,
+  secret values masked) and **Dismiss for today**. Closing it with × keeps
+  it quiet until the app restarts.
+
+### Changed
+
+- Settings, Versioning & Backup now says what automatic tags are for, and
+  the user guide has a section on them: which actions make them, how to
+  restore one, and how the 90-day cleanup works.
+
+### Fixed
+
+- Restore from remote: on a machine that doesn't have a store yet, machines
+  are no longer all marked **other store**; the label now appears only
+  when this machine's store is a different one, where the restore is
+  refused. The **other store** and **this machine** labels also no longer
+  break across two lines next to a long machine name.
+
 ## [1.4.0] - 2026-12-06
 
 ### Added

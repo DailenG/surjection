@@ -841,6 +841,67 @@ code {
   height: 16px;
 }
 
+/* The first action with a ▾ for more (the backup reminder): one joined control, its menu below. */
+.app-notification.has-open-menu {
+  position: relative;
+  z-index: 1;
+}
+
+.app-notification__split {
+  grid-column: 3;
+  position: relative;
+  display: inline-flex;
+}
+
+.app-notification__split > .app-notification__action:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.app-notification__split > .app-notification__menu-toggle {
+  min-width: 0;
+  padding: 0 4px;
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.app-notification__menu-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-notification__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 2;
+  display: grid;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.app-notification__menu-item {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--heading);
+  font-size: 0.78rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-notification__menu-item:hover,
+.app-notification__menu-item:focus-visible {
+  background: var(--accent-soft);
+}
+
 .app-update-notice {
   position: fixed;
   top: 8px;
@@ -18312,11 +18373,17 @@ button.settings-form-item:disabled {
   background: var(--accent-soft);
 }
 
-.settings-machines__label {
-  margin-right: 6px;
+.settings-machines__machine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
 }
 
-.settings-machines .status-badge,
+.settings-machines__machine .status-badge {
+  white-space: nowrap;
+}
+
 .settings-secrets-table .status-badge {
   margin-left: 6px;
 }

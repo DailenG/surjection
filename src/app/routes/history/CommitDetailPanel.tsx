@@ -89,7 +89,7 @@ function AppliedTargets({ applied }: { applied: AppliedDetail }) {
   );
 }
 
-function SemanticDiff({ changes }: { changes: EntityDiff[] }) {
+export function SemanticDiff({ changes }: { changes: EntityDiff[] }) {
   // One group per entity: a skill's several files read as one change.
   const groups = useMemo(() => {
     const byEntity = new Map<string, EntityDiff[]>();

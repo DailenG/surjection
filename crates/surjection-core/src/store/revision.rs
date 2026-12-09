@@ -189,6 +189,18 @@ impl Store<'_> {
             .map_err(git_error)
     }
 
+    /// The best common ancestor of `a` and `b`; `None` when their histories
+    /// do not meet. Both must be in the store.
+    pub fn merge_base(&self, a: &CommitId, b: &CommitId) -> Result<Option<CommitId>, CoreError> {
+        let a = Oid::from_str(a.as_str()).map_err(git_error)?;
+        let b = Oid::from_str(b.as_str()).map_err(git_error)?;
+        match self.repo.merge_base(a, b) {
+            Ok(base) => Ok(Some(CommitId::from_oid(base))),
+            Err(err) if err.code() == git2::ErrorCode::NotFound => Ok(None),
+            Err(err) => Err(git_error(err)),
+        }
+    }
+
     /// Commits reachable from `head` and from none of `hide`; ids this
     /// store does not have are ignored. `None` when every id is unknown.
     pub fn count_not_in(

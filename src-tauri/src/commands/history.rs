@@ -485,7 +485,7 @@ fn applied_detail(store: &Store<'_>, entry: &LogEntry) -> Option<AppliedDetail> 
     })
 }
 
-fn entity_diff(change: &EntityChange) -> EntityDiff {
+pub(super) fn entity_diff(change: &EntityChange) -> EntityDiff {
     EntityDiff {
         entity: change.entity.clone(),
         file: change.file.clone(),

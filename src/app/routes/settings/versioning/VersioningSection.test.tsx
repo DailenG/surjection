@@ -68,7 +68,6 @@ describe("VersioningSection", () => {
     expect(screen.getByRole("button", { name: "Add remote" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: t("settings.versioning.pushAll") })).toBeNull();
     expect(screen.getByText(t("settings.versioning.retention.days", { days: 90 }))).toBeInTheDocument();
-    expect(screen.getByText("Automatic tags are kept for 90 days")).toBeInTheDocument();
   });
 
   it("lists remotes in the order given with their status", async () => {

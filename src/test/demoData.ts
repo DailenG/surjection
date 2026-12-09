@@ -2168,6 +2168,24 @@ export function buildDemoDataset(): MockTransportOptions {
       listFileBackups: async () => ok(BACKUPS),
       restoreClientFiles: async (run, file) => ok(restoredFiles(run, file)),
       remotesOverview: async () => ok(REMOTES),
+      unpushedChanges: async (name) =>
+        ok({
+          remote: name,
+          ahead: name === "origin" ? 4 : 0,
+          changes:
+            name === "origin"
+              ? [
+                  {
+                    entity: "server/github",
+                    file: "servers/github.toml",
+                    change: "changed",
+                    fields: [{ field: "env.GITHUB_TOOLSETS", before: '"repos"', after: '"repos,issues"' }],
+                    text: null,
+                  },
+                  { entity: "skill/pdf-tools", file: "skills/pdf-tools/SKILL.md", change: "added", fields: [], text: null },
+                ]
+              : [],
+        }),
       secretsOverview: async () =>
         ok({
           aliases: demoAliases(),

@@ -47,6 +47,7 @@ import { SkillsPage } from "@/app/routes/skills/SkillsPage";
 import { useStartupUpdateCheck } from "@/app/routes/settings/updates/UpdatesSection";
 import { ActiveScopeProvider, USER_ACTIVE_SCOPE, useActiveScope } from "@/app/scope/ActiveScope";
 import { ScopeSwitcher } from "@/app/scope/ScopeSwitcher";
+import { BackupReminder } from "@/app/routes/settings/versioning/BackupReminder";
 import { dataHomeSourceLabels, errorMessage, platformLabels, t, type MessageKey } from "@/i18n/en";
 import { APP_ID, PRODUCT_NAME, REPO, type NewerSchema } from "@/ipc/bindings";
 import {
@@ -1067,6 +1068,7 @@ function AppContent(props: { features: FeatureFlags }) {
         <ApplyDrawer open={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
         <FirstRunWelcome onOpenInstall={openInstall} onOpenPending={openPending} />
         <BackgroundScanWatcher />
+        <BackupReminder />
       </div>
     </NavigationProvider>
   );

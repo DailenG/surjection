@@ -23,9 +23,14 @@ type AppNotification = {
   actionLabel?: string;
   onAction?: () => void;
   secondary?: NotificationAction;
+  menu?: NotificationMenu;
+  onClose?: () => void;
 };
 
 export type NotificationAction = { label: string; onAction: () => void };
+
+/** More actions behind a ▾ beside the first action; `label` names the toggle for screen readers. */
+export type NotificationMenu = { label: string; items: NotificationAction[] };
 
 export type NotifyInput = {
   message: string;
@@ -34,6 +39,10 @@ export type NotifyInput = {
   onAction?: () => void;
   /** A second action beside the first (1.3.0: a dangerous background scan's Disable everywhere). */
   secondary?: NotificationAction;
+  /** More actions in a menu beside the first one (1.4.1: the backup reminder). */
+  menu?: NotificationMenu;
+  /** Runs when the user closes the toast with ×, not when it times out or an action closes it. */
+  onClose?: () => void;
   /** Stays until the user closes it or takes an action: a warning that must not slip by unread. */
   persistent?: boolean;
 };
@@ -53,6 +62,7 @@ type NotificationProviderProps = {
 
 export function NotificationProvider({ children }: NotificationProviderProps) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [openMenu, setOpenMenu] = useState<number | null>(null);
   const dismissTimers = useRef(new Map<number, number>());
   const exitTimers = useRef(new Map<number, number>());
   // Each toast's auto-dismiss delay, kept to restart it after a pause; and the toasts under the pointer.
@@ -60,6 +70,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   const hovered = useRef(new Set<number>());
 
   const dismiss = useCallback((notificationId: number) => {
+    setOpenMenu((current) => (current === notificationId ? null : current));
     const timerId = dismissTimers.current.get(notificationId);
     if (timerId) {
       window.clearTimeout(timerId);
@@ -107,6 +118,8 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
       actionLabel: input.actionLabel,
       onAction: input.onAction,
       secondary: input.secondary,
+      menu: input.menu,
+      onClose: input.onClose,
     };
 
     setNotifications((current) => [...current, notification]);
@@ -135,7 +148,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
             key={notification.id}
             className={`app-notification app-notification--${notification.tone}${
               notification.exiting ? " is-exiting" : ""
-            }`}
+            }${openMenu === notification.id ? " has-open-menu" : ""}`}
             role={notification.tone === "error" ? "alert" : "status"}
             onMouseEnter={() => {
               hovered.current.add(notification.id);
@@ -157,7 +170,57 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
           >
             <NotificationIcon tone={notification.tone} />
             <span className="app-notification__message">{notification.message}</span>
-            {notification.actionLabel ? (
+            {notification.actionLabel && notification.menu ? (
+              <div
+                className="app-notification__split"
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && openMenu === notification.id) {
+                    event.stopPropagation();
+                    setOpenMenu(null);
+                  }
+                }}
+              >
+                <button
+                  className="app-notification__action"
+                  type="button"
+                  onClick={() => {
+                    notification.onAction?.();
+                    dismiss(notification.id);
+                  }}
+                >
+                  {notification.actionLabel}
+                </button>
+                <button
+                  className="app-notification__action app-notification__menu-toggle"
+                  type="button"
+                  aria-label={notification.menu.label}
+                  aria-expanded={openMenu === notification.id}
+                  onClick={() => setOpenMenu((current) => (current === notification.id ? null : notification.id))}
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+                  </svg>
+                </button>
+                {openMenu === notification.id ? (
+                  <div className="app-notification__menu">
+                    {notification.menu.items.map((item) => (
+                      <button
+                        key={item.label}
+                        className="app-notification__menu-item"
+                        type="button"
+                        onClick={() => {
+                          setOpenMenu(null);
+                          item.onAction();
+                          dismiss(notification.id);
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : notification.actionLabel ? (
               <button
                 className="app-notification__action"
                 type="button"
@@ -185,7 +248,10 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
               className="app-notification__close"
               type="button"
               aria-label={t("notifications.close")}
-              onClick={() => dismiss(notification.id)}
+              onClick={() => {
+                notification.onClose?.();
+                dismiss(notification.id);
+              }}
             >
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <path

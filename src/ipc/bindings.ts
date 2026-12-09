@@ -164,6 +164,7 @@ export const commands = {
 	setRemoteToken: (name: string, token: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("set_remote_token", { name, token }, options)),
 	clearRemoteToken: (name: string, options?: InvokeOptions) => typedError<boolean, IpcError>(__TAURI_INVOKE("clear_remote_token", { name }, options)),
 	pushRemotes: (name: string | null, options?: InvokeOptions) => typedError<PushEntry[], IpcError>(__TAURI_INVOKE("push_remotes", { name }, options)),
+	unpushedChanges: (name: string, options?: InvokeOptions) => typedError<UnpushedChanges, IpcError>(__TAURI_INVOKE("unpushed_changes", { name }, options)),
 	pullRemotes: (name: string | null, options?: InvokeOptions) => typedError<PullEntry[], IpcError>(__TAURI_INVOKE("pull_remotes", { name }, options)),
 	listRestoreMachines: (source: RestoreSource, options?: InvokeOptions) => typedError<RestoreListing, IpcError>(__TAURI_INVOKE("list_restore_machines", { source }, options)),
 	restoreFromRemote: (source: RestoreSource, machineId: string | null, options?: InvokeOptions) => typedError<RestoreFromResult, IpcError>(__TAURI_INVOKE("restore_from_remote", { source, machineId }, options)),
@@ -3149,8 +3150,11 @@ export type RemoteKindDto = "git" | "folder";
 /**  One machine of a folder remote (SPEC 9.6 "Restore lists machines"). */
 export type RemoteMachine = {
 	storeId: string,
-	/**  The store this machine uses. */
-	sameStore: boolean,
+	/**
+	 *  This machine has a store and this machine's is another one: a
+	 *  restore from it is refused. False on a machine without a store.
+	 */
+	otherStore: boolean,
 	machineId: string,
 	label: string,
 	os: string,
@@ -4160,6 +4164,21 @@ export type UnmanagedSummary = {
 	total: number,
 	/**  Entries not acknowledged on this machine yet. */
 	new: number,
+};
+
+/**
+ *  What this machine has that a remote lacks (the backup reminder's View
+ *  changes), with values masked as History masks them.
+ */
+export type UnpushedChanges = {
+	remote: string,
+	/**  Commits the remote lacks; `None` when unknown (never pushed). */
+	ahead: number | null,
+	/**
+	 *  From where HEAD and the remote's copy part to HEAD; empty when
+	 *  that is unknown.
+	 */
+	changes: EntityDiff[],
 };
 
 /**  A newer release the check found. */

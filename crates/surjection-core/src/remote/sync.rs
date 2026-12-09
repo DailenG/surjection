@@ -304,6 +304,10 @@ pub struct RemoteStatus {
     /// Commits the remote has that HEAD lacks: other machines' heads in a
     /// folder remote, the last fetch of a git remote. `None` when unknown.
     pub behind: Option<usize>,
+    /// Where HEAD's commits the remote lacks begin: the newest commit HEAD
+    /// shares with what the remote has, as far as is known. The diff from
+    /// it to HEAD is what a push would bring. `None` when unknown.
+    pub base: Option<CommitId>,
     pub last_error: Option<RecordedError>,
 }
 
@@ -332,6 +336,7 @@ pub fn status(
         pulled_at: record.pulled_at,
         ahead: None,
         behind: None,
+        base: None,
         last_error: record.error,
     };
     match remote.kind {
@@ -372,6 +377,9 @@ fn folder_status(
         status.pushed_at = Some(manifest.pushed_at.clone());
     }
     status.ahead = ahead(store, status.pushed_head.as_ref());
+    if let (Some(_), Ok(head)) = (status.ahead, store.head()) {
+        status.base = unpushed_base(store, &head, status.pushed_head.as_slice());
+    }
     let Ok(listing) = folder::list(fs, &root, Some(store.store_id())) else {
         return;
     };
@@ -411,6 +419,9 @@ fn git_status(store: Option<&Store<'_>>, remote: &RemoteConfig, status: &mut Rem
     status.ahead = head
         .as_ref()
         .and_then(|head| store.count_not_in(head, &known).ok().flatten());
+    if let (Some(_), Some(head)) = (status.ahead, &head) {
+        status.base = unpushed_base(store, head, &known);
+    }
     status.behind = match (&tracking, &head) {
         (Some(fetched), Some(head)) => store
             .ahead_behind(head, fetched)
@@ -431,4 +442,19 @@ fn ahead(store: &Store<'_>, upstream: Option<&CommitId>) -> Option<usize> {
         .ahead_behind(&head, upstream)
         .ok()
         .map(|(ahead, _)| ahead)
+}
+
+/// Of the merge bases of HEAD with each of `known` (commits the remote
+/// has; ones this store lacks are skipped), the one with the fewest of
+/// HEAD's commits after it.
+fn unpushed_base(store: &Store<'_>, head: &CommitId, known: &[CommitId]) -> Option<CommitId> {
+    known
+        .iter()
+        .filter_map(|id| store.merge_base(head, id).ok().flatten())
+        .filter_map(|base| {
+            let (ahead, _) = store.ahead_behind(head, &base).ok()?;
+            Some((ahead, base))
+        })
+        .min_by_key(|(ahead, _)| *ahead)
+        .map(|(_, base)| base)
 }

@@ -102,6 +102,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::remotes::set_remote_token,
             commands::remotes::clear_remote_token,
             commands::remotes::push_remotes,
+            commands::remotes::unpushed_changes,
             commands::remotes::pull_remotes,
             commands::remotes::list_restore_machines,
             commands::remotes::restore_from_remote,

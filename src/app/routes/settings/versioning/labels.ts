@@ -2,7 +2,10 @@
 // (SPEC 9.6, 9.8, 13.6 item 4), shared by its dialogs.
 
 import { errorMessage, t, type MessageKey } from "@/i18n/en";
-import type { FolderModeDto, GitAuthDto, RemoteKindDto, RemoteStatusDto, SyncTool } from "@/ipc/bindings";
+import type { FolderModeDto, GitAuthDto, IpcError, RemoteKindDto, RemoteStatusDto, SyncTool } from "@/ipc/bindings";
+
+/** A push or pull failure's text, from its error code. */
+export const failureOf = (error: IpcError | null) => (error ? errorMessage(error.code) : t("app.error.unknown"));
 
 /** The remote name rule the backend enforces, checked before sending. */
 export const REMOTE_NAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;

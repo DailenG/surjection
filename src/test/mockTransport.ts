@@ -812,6 +812,7 @@ export function createMockTransport(options: MockTransportOptions = {}): MockTra
     setRemoteToken: async () => ok(null),
     clearRemoteToken: async () => ok(false),
     pushRemotes: async () => ok([]),
+    unpushedChanges: async (name) => ok({ remote: name, ahead: 0, changes: [] }),
     pullRemotes: async () => ok([]),
     listRestoreMachines: async () => ok({ direct: false, machines: [], artifactsIgnored: 0 }),
     restoreFromRemote: async () => mockIpcError({ code: "not_found", message: "not mocked" }),

@@ -17,20 +17,20 @@ import {
   AUTH_KEYS,
   KIND_KEYS,
   MODE_KEYS,
+  failureOf,
   formatTime,
   remoteStatus,
   syncToolNote,
 } from "@/app/routes/settings/versioning/labels";
-import { errorMessage, t } from "@/i18n/en";
-import type { IpcError, PullEntry, PushEntry, RemoteEntry } from "@/ipc/bindings";
+import { usePushRemotes } from "@/app/routes/settings/versioning/usePushRemotes";
+import { t } from "@/i18n/en";
+import type { PullEntry, RemoteEntry } from "@/ipc/bindings";
 import { unwrap, useTransport } from "@/ipc/transport";
 
 export type VersioningSectionProps = {
   /** "Review and apply" after a pull or restore changed desired state. */
   onOpenPending?: () => void;
 };
-
-const failureOf = (error: IpcError | null) => (error ? errorMessage(error.code) : t("app.error.unknown"));
 
 export function VersioningSection({ onOpenPending }: VersioningSectionProps) {
   const { commands } = useTransport();
@@ -54,24 +54,7 @@ export function VersioningSection({ onOpenPending }: VersioningSectionProps) {
     void refreshRemotes();
   };
 
-  const push = useMutation({
-    mutationFn: async (name: string | null) => unwrap(await commands.pushRemotes(name)),
-    onSuccess: (entries: PushEntry[]) => {
-      for (const entry of entries.filter((item) => !item.ok)) {
-        notify({
-          tone: "error",
-          message: t("settings.versioning.push.failed", { remote: entry.remote, error: failureOf(entry.error) }),
-        });
-      }
-      const pushed = entries.filter((item) => item.ok).map((item) => item.remote);
-      if (pushed.length > 0) {
-        notify({ tone: "success", message: t("settings.versioning.push.done", { remotes: pushed.join(", ") }) });
-      }
-      // A rejected git push pulled first, which changes the store.
-      void (entries.some((item) => item.pulled) ? invalidateStore() : refreshRemotes());
-    },
-    onError,
-  });
+  const push = usePushRemotes();
 
   const pull = useMutation({
     mutationFn: async (name: string | null) => unwrap(await commands.pullRemotes(name)),

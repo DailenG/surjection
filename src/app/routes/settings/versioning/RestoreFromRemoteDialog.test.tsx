@@ -8,7 +8,7 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 const LAPTOP: RemoteMachine = {
   storeId: "01STORE00000000000000000000",
-  sameStore: true,
+  otherStore: false,
   machineId: "01LAPTOP0000000000000000000",
   label: "laptop",
   os: "windows",
@@ -21,7 +21,7 @@ const LAPTOP: RemoteMachine = {
 const DESKTOP: RemoteMachine = {
   ...LAPTOP,
   storeId: "01OTHER00000000000000000000",
-  sameStore: false,
+  otherStore: true,
   machineId: "01DESKTOP000000000000000000",
   label: "desktop",
   os: "linux",

@@ -31,6 +31,7 @@ use surjection_core::store::tags::AUTO_TAG_RETENTION;
 use surjection_core::{CoreError, ErrorCode, brand};
 
 use super::diagnostics::logged;
+use super::history::{EntityDiff, entity_diff};
 use super::{
     AppState, ApplyRun, CmdResult, Core, IpcError, blocking, client_name, run_blocking, scrub,
 };
@@ -320,6 +321,19 @@ pub struct PullEntry {
     pub error: Option<IpcError>,
 }
 
+/// What this machine has that a remote lacks (the backup reminder's View
+/// changes), with values masked as History masks them.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UnpushedChanges {
+    pub remote: String,
+    /// Commits the remote lacks; `None` when unknown (never pushed).
+    pub ahead: Option<u32>,
+    /// From where HEAD and the remote's copy part to HEAD; empty when
+    /// that is unknown.
+    pub changes: Vec<EntityDiff>,
+}
+
 /// Where "Restore from remote..." reads.
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -336,8 +350,9 @@ pub enum RestoreSource {
 #[serde(rename_all = "camelCase")]
 pub struct RemoteMachine {
     pub store_id: String,
-    /// The store this machine uses.
-    pub same_store: bool,
+    /// This machine has a store and this machine's is another one: a
+    /// restore from it is refused. False on a machine without a store.
+    pub other_store: bool,
     pub machine_id: String,
     pub label: String,
     pub os: String,
@@ -736,6 +751,38 @@ pub fn push(core: &Core, name: Option<&str>) -> CmdResult<Vec<PushEntry>> {
         .collect())
 }
 
+/// The changes a push to `name` would bring, without contacting a git
+/// remote: the diff from where HEAD and what the remote has part to HEAD.
+pub fn unpushed(core: &Core, name: &str) -> CmdResult<UnpushedChanges> {
+    let store = require_store(core)?;
+    let file = remotes_file(core)?;
+    let remote = file
+        .get(name)
+        .ok_or_else(|| CoreError::new(ErrorCode::NotFound, format!("no remote named {name:?}")))?;
+    let fs = core.fs.as_ref();
+    let status = sync::status(
+        &core.env,
+        fs,
+        &UNC,
+        &core.home.state_dir(),
+        Some(&store),
+        remote,
+    );
+    let changes = match &status.base {
+        Some(base) => store
+            .semantic_diff(Some(base), &store.head()?)?
+            .iter()
+            .map(entity_diff)
+            .collect(),
+        None => Vec::new(),
+    };
+    Ok(UnpushedChanges {
+        remote: name.to_owned(),
+        ahead: status.ahead.map(super::count),
+        changes,
+    })
+}
+
 /// Pulls from one remote, or every remote, and merges (SPEC 9.9). Apply
 /// never runs here: the page offers it.
 pub fn pull(core: &Core, name: Option<&str>) -> CmdResult<Vec<PullEntry>> {
@@ -840,7 +887,7 @@ fn machine(core: &Core, entry: &MachineEntry, store_id: Option<&str>) -> RemoteM
         .flatten()
         .is_some_and(|m| m.id == entry.machine_id);
     RemoteMachine {
-        same_store: store_id == Some(entry.store_id.as_str()),
+        other_store: store_id.is_some_and(|id| id != entry.store_id),
         store_id: entry.store_id.clone(),
         machine_id: entry.machine_id.clone(),
         label: entry.manifest.label.clone(),
@@ -1078,6 +1125,18 @@ pub async fn push_remotes(
 ) -> CmdResult<Vec<PushEntry>> {
     blocking(&state, "push_remotes", move |core| {
         push(core, name.as_deref())
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn unpushed_changes(
+    state: tauri::State<'_, AppState>,
+    name: String,
+) -> CmdResult<UnpushedChanges> {
+    blocking(&state, "unpushed_changes", move |core| {
+        unpushed(core, &name)
     })
     .await
 }

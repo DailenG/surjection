@@ -17,6 +17,8 @@ use surjection_core::remote::gh;
 use surjection_core::remote::git::{
     self, GitAuth, GitCli, Invocation, RunOutput, Runner, SystemRunner,
 };
+use surjection_core::remote::sync;
+use surjection_core::remote::unc::SystemUnc;
 use surjection_core::store::merge::MergeOutcome;
 use surjection_core::store::{Operation, Store, bare_refs};
 use surjection_core::{Env, ErrorCode, Os};
@@ -263,6 +265,77 @@ fn push_and_pull_through_a_local_bare_repository() {
     }
     assert!(calls.iter().any(|c| args(c)[0] == "push"));
     assert!(calls.iter().any(|c| args(c)[0] == "fetch"));
+}
+
+/// What a push would bring (the backup reminder's View changes) holds only
+/// this machine's changes, while the last fetch holds another machine's
+/// and after they were merged.
+#[test]
+fn the_unpushed_base_leaves_out_what_the_remote_has() {
+    let Some(world) = World::new("the_unpushed_base_leaves_out_what_the_remote_has") else {
+        return;
+    };
+    let runner = Recording::new();
+    let remote = world.remote(GitAuth::System);
+    let cli = GitCli {
+        git: world.git.clone(),
+        runner: &runner,
+        helper: None,
+    };
+    let a = world.machine("desk-a");
+    let store_a = world.store(&a);
+    edit(&store_a, "x", "servers/x.toml", server("x", "x-mcp"));
+    git::push(&store_a, &cli, &remote, &mut |_| {}).unwrap();
+    let pushed = store_a.head().unwrap();
+
+    let b = world.machine("desk-b");
+    let (head, tags) = bare_refs(&world.bare).expect("main in the bare repository");
+    let store_b = Store::init_from_bare(
+        &b.env,
+        &world.fs,
+        &b.home,
+        CLIENT,
+        &world.bare,
+        &head,
+        &tags,
+    )
+    .unwrap();
+    edit(&store_b, "y", "servers/y.toml", server("y", "y-mcp"));
+    git::push(&store_b, &cli, &remote, &mut |_| {}).unwrap();
+
+    let unpushed = |store: &Store<'_>| {
+        let status = sync::status(
+            &a.env,
+            &world.fs,
+            &SystemUnc,
+            &a.home.state_dir(),
+            Some(store),
+            &remote,
+        );
+        let base = status.base.clone().expect("the base is known");
+        let entities: Vec<String> = store
+            .semantic_diff(Some(&base), &store.head().unwrap())
+            .unwrap()
+            .into_iter()
+            .map(|change| change.entity)
+            .collect();
+        (status.ahead, base, entities)
+    };
+
+    // A changes z and fetches B's y without merging it.
+    edit(&store_a, "z", "servers/z.toml", server("z", "z-mcp"));
+    git::fetch(&store_a, &cli, &remote, &mut |_| {}).unwrap();
+    let (ahead, base, entities) = unpushed(&store_a);
+    assert_eq!(ahead, Some(1));
+    assert_eq!(base, pushed);
+    assert_eq!(entities, ["server/z"]);
+
+    // Merged: the base moves to the fetched head, and y stays out.
+    git::pull(&store_a, &cli, &remote, &mut |_| {}).unwrap();
+    let (ahead, base, entities) = unpushed(&store_a);
+    assert_eq!(ahead, Some(2), "z and the merge");
+    assert_eq!(base.to_string(), bare_refs(&world.bare).unwrap().0);
+    assert_eq!(entities, ["server/z"]);
 }
 
 /// #29: without git on PATH the error is one sentence that names Git and
