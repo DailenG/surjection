@@ -18,7 +18,7 @@ import { useExternalScanStatuses } from "@/app/components/BackgroundScans";
 import { scannerPhase, useScannerStatus } from "@/app/components/ExternalScan";
 import { SearchFieldIcon } from "@/app/components/SearchFieldIcon";
 import { ToolbarGoInstallButton } from "@/app/components/ToolbarGoInstallButton";
-import { errorMessage, t } from "@/i18n/en";
+import { errorMessage, t, tCount } from "@/i18n/en";
 import type { SkillInfo, SkillScope, SkillUpdateCheck } from "@/ipc/bindings";
 import { unwrap, useTransport } from "@/ipc/transport";
 import { RefreshIcon } from "../mcp/icons";
@@ -185,9 +185,9 @@ export function SkillsPage({ onOpenInstall }: SkillsPageProps) {
       notify({
         tone: unreachable + failed > 0 ? "info" : "success",
         message: [
-          count > 0 ? t("skills.checked.available", { count }) : t("skills.checked.none"),
-          unreachable > 0 ? t("skills.checked.unreachable", { count: unreachable }) : "",
-          failed > 0 ? t("skills.checked.failed", { count: failed }) : "",
+          count > 0 ? tCount(count, "skills.checked.availableOne", "skills.checked.available") : t("skills.checked.none"),
+          unreachable > 0 ? tCount(unreachable, "skills.checked.unreachableOne", "skills.checked.unreachable") : "",
+          failed > 0 ? tCount(failed, "skills.checked.failedOne", "skills.checked.failed") : "",
         ].join(" ").trim(),
       });
     } catch (error) {
@@ -216,8 +216,8 @@ export function SkillsPage({ onOpenInstall }: SkillsPageProps) {
     notify({
       tone: failed > 0 ? "info" : "success",
       message: failed > 0
-        ? t("skills.updateAll.partialFailed", { updated, failed })
-        : t("skills.updateAll.done", { count: updated }),
+        ? t("skills.updateAll.partialFailed", { updated: tCount(updated, "count.skill.one", "count.skill.many"), failed })
+        : tCount(updated, "skills.updateAll.doneOne", "skills.updateAll.done"),
     });
     setIsUpdatingAll(false);
   }
@@ -449,14 +449,14 @@ export function SkillsPage({ onOpenInstall }: SkillsPageProps) {
                     <div className="skill-group-section__name-row">
                       <h3>{group.label}</h3>
                       <span className="skill-group-section__badge" aria-hidden="true">{t("skills.group.badge")}</span>
-                      <span className="skill-group-section__count">{t("skills.group.count", { count: group.skills.length })}</span>
+                      <span className="skill-group-section__count">{tCount(group.skills.length, "skills.group.countOne", "skills.group.count")}</span>
                     </div>
                   </div>
                 </div>
                 <div className="skill-group-section__meta">
                   {updateCount > 0 ? (
                     <span className="skill-group-section__state skill-group-section__state--update">
-                      {t("skills.group.updateCount", { count: updateCount })}
+                      {tCount(updateCount, "skills.group.updateCountOne", "skills.group.updateCount")}
                     </span>
                   ) : null}
                   <span className="skill-group-section__toggle" aria-hidden="true">

@@ -16,7 +16,7 @@ import { ReadOnlyBadge, readOnlyReason } from "@/app/components/ReadOnlyBadge";
 import { reasonText } from "@/app/routes/import/skills/labels";
 import { useAddFolderFlow } from "@/app/routes/projects/AddFolderFlow";
 import { LAYOUT_KEYS, TRUST_KEYS, displayPath, failureText } from "@/app/routes/projects/labels";
-import { t } from "@/i18n/en";
+import { t, tCount } from "@/i18n/en";
 import type { DiscoveredProject, DiscoveredProjectsAdded } from "@/ipc/bindings";
 import { unwrap, useTransport } from "@/ipc/transport";
 
@@ -198,7 +198,7 @@ export function DiscoverProjectsSection({ onCancel, descriptionId }: DiscoverPro
       notify(
         done.failed.length > 0
           ? { tone: "info", message: t("discover.result.summary", { added: done.added.length, failed: done.failed.length }) }
-          : { tone: "success", message: t("discover.added", { count: done.added.length }) },
+          : { tone: "success", message: tCount(done.added.length, "discover.addedOne", "discover.added") },
       );
       await invalidateImports();
     } catch (error) {

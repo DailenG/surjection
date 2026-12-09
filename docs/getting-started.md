@@ -175,10 +175,11 @@ local repository) or a folder on this machine.
 **In the app:**
 
 - **Install > Skill**, **Git** (a repository URL, optionally a branch or
-  tag and a folder in it) or **Local** (a folder or a `.zip`/`.skill`
-  archive), then **Review and install**. Surjection fetches and scans first
-  and shows a review: the source, whether you trust it, the files and the
-  scan's findings. Nothing is installed until you press **Install**.
+  tag and a folder in it) or **Local** (**Choose folder**, or **Choose
+  archive** for a `.zip`/`.skill` file), then **Review and install**.
+  Surjection fetches and scans first and shows a review: the source,
+  whether you trust it, the files and the scan's findings. Nothing is
+  installed until you press **Install**.
 - **Install > MCP > From Git or folder**: a repository URL (with an
   optional folder and branch, tag or commit) or a folder you pick, then
   **Find servers**. Surjection reads the repository's `server.json` (MCP

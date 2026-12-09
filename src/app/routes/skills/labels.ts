@@ -2,7 +2,7 @@
 // notes (SPEC 12.2 statuses).
 
 import { displayPath } from "@/app/routes/projects/labels";
-import { failureSentence, t, type MessageKey } from "@/i18n/en";
+import { failureSentence, t, tCount, type MessageKey } from "@/i18n/en";
 import type {
   SkillEntryClass,
   SkillFileChangeKind,
@@ -82,7 +82,7 @@ export function syncMessage(sync: SkillSync, message: string): string {
     });
   }
   if (sync.warnings.length > 0) {
-    return t("skills.links.warnings", { message, count: sync.warnings.length });
+    return tCount(sync.warnings.length, "skills.links.warningsOne", "skills.links.warnings", { message });
   }
   return message;
 }

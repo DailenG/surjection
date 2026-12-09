@@ -146,11 +146,11 @@ describe("VersioningSection", () => {
     const nas = await screen.findByRole("article", { name: "nas" });
     await user.click(within(nas).getByRole("button", { name: "Pull" }));
     expect(
-      await screen.findByText("2 servers, 1 skills changed by pull. Review and apply?"),
+      await screen.findByText("2 servers, 1 skill changed by pull. Review and apply?"),
     ).toBeInTheDocument();
     expect(transport.invocations.find((call) => call.command === "pullRemotes")?.args).toEqual(["nas"]);
     expect(
-      screen.getByText(t("settings.versioning.pull.conflicts", { remote: "nas", count: 1 })),
+      screen.getByText("Pull from nas found 1 conflict. Resolve it on the History page; nothing was merged."),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Review and apply" }));
     expect(onOpenPending).toHaveBeenCalledTimes(1);

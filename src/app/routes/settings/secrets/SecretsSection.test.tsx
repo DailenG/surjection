@@ -166,11 +166,16 @@ describe("SecretsSection", () => {
     expect(
       await screen.findByText(t("settings.secrets.map.kept", { aliases: "GITHUB_PAT" })),
     ).toBeInTheDocument();
+    // One mapped alias reads in the singular (#52).
+    expect(await screen.findByText("Mapped 1 alias The change waits for review in Pending changes.")).toBeInTheDocument();
   });
 
   it("takes typed names when the CLI cannot list them", async () => {
     const { user, transport } = renderSection({
-      commands: { listOpEnvironment: async () => ok({ names: null }) },
+      commands: {
+        listOpEnvironment: async () => ok({ names: null }),
+        mapOpEnvironment: async (_id, names) => ok({ mapped: names, kept: [], replaced: null, change: { commit: null, apply: null } }),
+      },
     });
     await user.click(await screen.findByRole("button", { name: "Map a 1Password Environment…" }));
     const dialog = await screen.findByRole("dialog", { name: t("settings.secrets.map.title") });
@@ -186,6 +191,7 @@ describe("SecretsSection", () => {
         null,
       ]),
     );
+    expect(await screen.findByText("Mapped 3 aliases The change waits for review in Pending changes.")).toBeInTheDocument();
   });
 });
 

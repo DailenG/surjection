@@ -35,6 +35,18 @@ command keeps working.
   when this machine's store is a different one, where the restore is
   refused. The **other store** and **this machine** labels also no longer
   break across two lines next to a long machine name.
+- Notifications no longer move up when you point at them, so their
+  buttons (**Undo this apply**, **Back up now**) stay where you aim
+  ([#52](https://github.com/DailenG/surjection/issues/52)).
+- Counts read in the singular when there is one: "Mapped 1 alias", "1
+  skill has an update", "Migrate 2 servers and 1 skill", and the same
+  for update, adopt, discover, pull and restore messages
+  ([#52](https://github.com/DailenG/surjection/issues/52)).
+- Install > Skill > Local has one clear way to choose: labeled **Choose
+  folder** and **Choose archive** buttons side by side, with the picked
+  path shown next to them. The large box that looked like a drop target
+  but only opened the folder picker, and the unlabeled icon buttons, are
+  gone ([#54](https://github.com/DailenG/surjection/issues/54)).
 
 ## [1.4.0] - 2026-12-06
 

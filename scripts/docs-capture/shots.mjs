@@ -433,9 +433,13 @@ export const CLIPS = [
   },
 ];
 
+/** Install > Skill > Local with nothing picked yet. */
+const openLocalInstall = [{ click: "text=Install" }, { waitFor: "text=Local" }, { click: "text=Local" }, { waitText: "Choose archive" }];
+
 /**
  * Real-browser layout checks, run before every capture: long dialogs opened in a short window must keep
- * their buttons on screen (the bottom of `target` within the window).
+ * their buttons on screen (the bottom of `target` within the window). `sideBySide` names two controls
+ * that must also sit on one row, next to each other.
  */
 export const LAYOUT_CHECKS = [
   {
@@ -458,5 +462,22 @@ export const LAYOUT_CHECKS = [
     viewport: { width: 1280, height: 600 },
     steps: [...openSettingsSection("Stop managing"), { click: "text=Stop managing…" }, { waitText: "Still need Surjection" }],
     target: "[role=alertdialog], [role=dialog] >>> .tool-manage-dialog__actions",
+  },
+  // The local install pickers (#54): labeled, side by side, at the app's default window size and at 1280x800.
+  {
+    id: "install-local-default",
+    query: INSTANT,
+    viewport: { width: 1088, height: 680 },
+    steps: openLocalInstall,
+    target: ".local-install-form >>> .repo-form__actions",
+    sideBySide: ["text=Choose folder", "text=Choose archive"],
+  },
+  {
+    id: "install-local",
+    query: INSTANT,
+    viewport: VIEWPORT,
+    steps: openLocalInstall,
+    target: ".local-install-form >>> .repo-form__actions",
+    sideBySide: ["text=Choose folder", "text=Choose archive"],
   },
 ];
