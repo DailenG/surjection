@@ -1,6 +1,6 @@
 pkgbase = surjection
 	pkgdesc = Manage MCP servers, skills and secret references for AI coding clients
-	pkgver = 1.4.0
+	pkgver = 1.5.0
 	pkgrel = 1
 	url = https://github.com/DailenG/surjection
 	arch = x86_64
@@ -31,9 +31,9 @@ pkgbase = surjection
 	conflicts = agent-loadout-bin
 	replaces = agent-loadout
 	options = !lto
-	source = surjection-1.4.0.tar.gz::https://github.com/DailenG/surjection/archive/refs/tags/v1.4.0.tar.gz
+	source = surjection-1.5.0.tar.gz::https://github.com/DailenG/surjection/archive/refs/tags/v1.5.0.tar.gz
 	source = surjection.desktop
-	sha256sums = f12263c477e70e779cddfe3e2b62ef8921f590acc8b90b0b4509a616eb1a508c
+	sha256sums = SKIP
 	sha256sums = 319054033ab7b0485cb190eaeb12e99bc6b469cde1313ca7fb1dc376f3953c3c
 
 pkgname = surjection

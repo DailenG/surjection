@@ -14,6 +14,8 @@ command keeps working.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-08
+
 ### Added
 
 - **Backup reminder.** When the store holds changes a remote doesn't have
@@ -1118,7 +1120,8 @@ Tagged but never published: both release runs failed before publishing
 anything (0.1.1 at the Linux `.deb` check). The tags are protected, so the
 first published release is 0.1.2.
 
-[Unreleased]: https://github.com/DailenG/surjection/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/DailenG/surjection/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/DailenG/surjection/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/DailenG/surjection/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/DailenG/surjection/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/DailenG/surjection/compare/v1.1.0...v1.2.0
