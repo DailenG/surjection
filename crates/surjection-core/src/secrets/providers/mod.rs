@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::env::Env;
+use crate::error::ErrorCode;
 use crate::secrets::SecretValue;
 use crate::secrets::grammar::SecretRef;
 use crate::secrets::providers::keyring::KeyringBackend;
@@ -211,14 +212,10 @@ impl<'a> Resolver<'a> {
                 }
             }
             SecretRef::Env { name } => match self.resolve(reference) {
-                Ok(_) if self.session_only(name) => Resolution::new(
-                    SecretStatus::Resolved,
-                    format!(
-                        "{name} is set in this session only, not as a user or system variable, \
-                         so servers Claude Desktop starts do not get it"
-                    ),
-                ),
-                Ok(_) => Resolution::resolved(),
+                Ok(_) => match self.session_note(name) {
+                    Some(note) => Resolution::new(SecretStatus::Resolved, note),
+                    None => Resolution::resolved(),
+                },
                 Err(resolution) => resolution,
             },
             _ => match self.resolve(reference) {
@@ -228,15 +225,28 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    /// Whether `name` is in this process's environment but neither a user
-    /// nor a system variable, on a machine that has those (Windows): Claude
-    /// Desktop starts servers without it (V2 CD-8).
-    fn session_only(&self, name: &str) -> bool {
-        self.env.var(name).is_some()
-            && self
-                .user_env
-                .as_ref()
-                .is_some_and(|(backend, _)| matches!(backend.persistent(name), Ok(None)))
+    /// A note when `name` is in this process's environment but neither a
+    /// user nor a system variable, on a machine that has those (Windows):
+    /// Claude Desktop passes its servers only a fixed set of system
+    /// variables (V2 CD-8), so they may not get it. Also when that could
+    /// not be checked.
+    fn session_note(&self, name: &str) -> Option<String> {
+        self.env.var(name)?;
+        let (backend, _) = self.user_env.as_ref()?;
+        match backend.persistent(name) {
+            Ok(Some(_)) => None,
+            Ok(None) => Some(format!(
+                "{name} is set in this session only, not as a user or system variable; Claude \
+                 Desktop passes its servers only a fixed set of system variables, so they may \
+                 not get it"
+            )),
+            Err(err) if err.code() == ErrorCode::NotSupportedOnOs => None,
+            Err(err) => Some(format!(
+                "{name} is set in this session; whether it is also a user or system variable, \
+                 which Claude Desktop's servers need, could not be checked: {}",
+                err.message()
+            )),
+        }
     }
 
     /// Stores `value` in the OS keyring and remembers it for the scanner.

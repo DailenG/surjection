@@ -72,8 +72,9 @@ const CAPS: Caps = Caps {
     // `[verify]` whether Codex on Windows starts `npx` without `cmd /c`.
     windows_shell_shim: false,
     // Codex starts servers with a fixed environment plus `env_vars`; an
-    // `env:` source launched through `surject exec` is forwarded by name.
-    fixed_launch_env: true,
+    // `env:` source launched through `surject exec` is forwarded by name,
+    // so it counts as passed on.
+    fixed_launch_env: None,
     timeouts: &[
         TimeoutField {
             key: "startup_timeout_sec",

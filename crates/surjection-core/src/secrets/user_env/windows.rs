@@ -171,28 +171,25 @@ fn wipe(buffer: &mut [u16]) {
 }
 
 /// `%NAME%` in a `REG_EXPAND_SZ` value replaced as Windows does when it
-/// builds a new program's environment: by the value `var` gives, else left
-/// as typed.
+/// builds a new program's environment (`ExpandEnvironmentStrings`): by the
+/// value `var` gives, else the whole `%NAME%` left as typed; a `%` with no
+/// closing one stays too.
 fn expand(text: &str, var: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find('%') {
         out.push_str(&rest[..start]);
         let after = &rest[start + 1..];
-        let value = after
-            .find('%')
-            .filter(|&end| end > 0)
-            .and_then(|end| Some((end, var(&after[..end])?)));
-        match value {
-            Some((end, value)) => {
-                out.push_str(&value);
-                rest = &after[end + 1..];
-            }
-            None => {
-                out.push('%');
-                rest = after;
-            }
+        let Some(end) = after.find('%') else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        let name = &after[..end];
+        match (!name.is_empty()).then(|| var(name)).flatten() {
+            Some(value) => out.push_str(&value),
+            None => out.push_str(&rest[start..start + end + 2]),
         }
+        rest = &after[end + 1..];
     }
     out.push_str(rest);
     out
@@ -316,11 +313,18 @@ mod tests {
 
     #[test]
     fn expandable_values_expand_known_variables_only() {
-        let var = |name: &str| (name == "ROOT").then(|| "C:\\fake".to_owned());
+        let var = |name: &str| match name {
+            "ROOT" => Some("C:\\fake".to_owned()),
+            "PATH" => Some("P".to_owned()),
+            _ => None,
+        };
         assert_eq!(expand("%ROOT%\\bin", var), "C:\\fake\\bin");
         assert_eq!(expand("a%UNSET%b%ROOT%", var), "a%UNSET%bC:\\fake");
+        // An unknown reference keeps its closing `%`; the scan goes on after it.
+        assert_eq!(expand("%UNSET%PATH%ROOT%", var), "%UNSET%PATHC:\\fake");
         assert_eq!(expand("100%", var), "100%");
-        assert_eq!(expand("%%ROOT%", var), "%C:\\fake");
+        assert_eq!(expand("50% of %ROOT", var), "50% of %ROOT");
+        assert_eq!(expand("%%ROOT%", var), "%%ROOT%");
         assert_eq!(expand("plain", var), "plain");
     }
 
@@ -330,8 +334,12 @@ mod tests {
     #[test]
     fn persistent_reads_an_expanded_system_variable() {
         let value = WindowsUserEnv.persistent("ComSpec").unwrap().unwrap();
-        let expected = std::env::var("ComSpec").unwrap();
-        assert!(value.expose().eq_ignore_ascii_case(&expected), "{expected}");
+        let value = value.expose();
+        assert!(!value.contains('%'), "{value}");
+        assert!(
+            value.to_ascii_lowercase().ends_with("\\system32\\cmd.exe"),
+            "{value}"
+        );
         assert!(
             WindowsUserEnv
                 .persistent("SURJECTION_FAKE_UNSET_0057")
