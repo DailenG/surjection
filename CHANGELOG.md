@@ -14,6 +14,8 @@ command keeps working.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-09
+
 ### Added
 
 - **Add and change secret aliases in the app.** Settings, Secrets has
@@ -1148,7 +1150,8 @@ Tagged but never published: both release runs failed before publishing
 anything (0.1.1 at the Linux `.deb` check). The tags are protected, so the
 first published release is 0.1.2.
 
-[Unreleased]: https://github.com/DailenG/surjection/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/DailenG/surjection/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/DailenG/surjection/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/DailenG/surjection/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/DailenG/surjection/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/DailenG/surjection/compare/v1.2.0...v1.3.0
