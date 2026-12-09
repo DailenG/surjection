@@ -1,13 +1,14 @@
 //! The real [`UserEnvBackend`] on Windows: `HKCU\Environment` through the
-//! registry API and the `WM_SETTINGCHANGE` broadcast (#58).
+//! registry API and the `WM_SETTINGCHANGE` broadcast (#58), plus reading
+//! the system variables for [`UserEnvBackend::persistent`] (#57).
 //!
 //! The only module of the workspace allowed `unsafe` (four registry calls
 //! and one `SendMessageTimeoutW`); `tests/unsafe_code.rs` keeps it that way.
 //! Every wide string is built and owned here for the length of the call, no
 //! raw pointer or handle leaves the module, and every return code is
 //! checked. Values are written as `REG_SZ` only (never `REG_EXPAND_SZ`, so
-//! a `%` in a token stays as typed), under `HKEY_CURRENT_USER` only (never
-//! `HKLM`), and never through `setx` (which would put the value on a
+//! a `%` in a token stays as typed), under `HKEY_CURRENT_USER` only (`HKLM`
+//! is only read), and never through `setx` (which would put the value on a
 //! command line).
 #![allow(unsafe_code)]
 
@@ -17,8 +18,8 @@ use windows_sys::Win32::Foundation::{
     ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS, WIN32_ERROR,
 };
 use windows_sys::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_EXPAND_SZ, REG_SZ, RegCloseKey,
-    RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_EXPAND_SZ,
+    REG_SZ, RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
@@ -45,29 +46,108 @@ fn failed(what: &str, code: WIN32_ERROR) -> CoreError {
     CoreError::new(ErrorCode::IoError, format!("{what} (Windows error {code})"))
 }
 
+/// Where Windows keeps one kind of variable.
+#[derive(Clone, Copy)]
+struct Hive {
+    root: HKEY,
+    subkey: &'static str,
+    /// How messages name it.
+    label: &'static str,
+}
+
+/// User variables (the only ones Surjection writes).
+const USER: Hive = Hive {
+    root: HKEY_CURRENT_USER,
+    subkey: ENVIRONMENT_KEY,
+    label: "HKCU\\Environment",
+};
+
+/// System variables, read only.
+const SYSTEM: Hive = Hive {
+    root: HKEY_LOCAL_MACHINE,
+    subkey: "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment",
+    label: "the system environment",
+};
+
 /// An open registry key, closed on drop.
 struct Key(HKEY);
 
 impl Key {
-    /// `HKCU\Environment` with `access`.
-    fn environment(access: u32) -> Result<Self, CoreError> {
-        let subkey = wide(ENVIRONMENT_KEY);
+    /// `hive` with `access`; `None` when the key does not exist.
+    fn open(hive: Hive, access: u32) -> Result<Option<Self>, CoreError> {
+        let subkey = wide(hive.subkey);
         let mut handle: HKEY = ptr::null_mut();
         // SAFETY: `subkey` is a NUL-terminated UTF-16 string that outlives
         // the call; `handle` is a valid out pointer to a local.
-        let code = unsafe {
-            RegOpenKeyExW(
-                HKEY_CURRENT_USER,
-                subkey.as_ptr(),
-                0,
-                access,
-                &raw mut handle,
-            )
-        };
-        if code != ERROR_SUCCESS {
-            return Err(failed("cannot open HKCU\\Environment", code));
+        let code = unsafe { RegOpenKeyExW(hive.root, subkey.as_ptr(), 0, access, &raw mut handle) };
+        match code {
+            ERROR_SUCCESS => Ok(Some(Self(handle))),
+            ERROR_FILE_NOT_FOUND => Ok(None),
+            code => Err(failed(&format!("cannot open {}", hive.label), code)),
         }
-        Ok(Self(handle))
+    }
+
+    /// `HKCU\Environment` with `access`.
+    fn environment(access: u32) -> Result<Self, CoreError> {
+        Self::open(USER, access)?
+            .ok_or_else(|| failed(&format!("cannot open {}", USER.label), ERROR_FILE_NOT_FOUND))
+    }
+
+    /// The text value `name` and whether it is `REG_EXPAND_SZ`; `None`
+    /// when it is not set.
+    fn text(&self, hive: Hive, name: &str) -> Result<Option<(SecretValue, bool)>, CoreError> {
+        let label = hive.label;
+        let value_name = wide(name);
+        let mut buffer: Vec<u16> = vec![0; 256];
+        loop {
+            let mut kind: u32 = 0;
+            let mut bytes = u32::try_from(buffer.len() * 2).unwrap_or(u32::MAX);
+            // SAFETY: `value_name` is NUL-terminated and outlives the call;
+            // `buffer` has room for `bytes` bytes; `kind` and `bytes` are
+            // valid out pointers to locals.
+            let code = unsafe {
+                RegQueryValueExW(
+                    self.0,
+                    value_name.as_ptr(),
+                    ptr::null(),
+                    &raw mut kind,
+                    buffer.as_mut_ptr().cast::<u8>(),
+                    &raw mut bytes,
+                )
+            };
+            match code {
+                ERROR_SUCCESS => {
+                    if kind != REG_SZ && kind != REG_EXPAND_SZ {
+                        wipe(&mut buffer);
+                        return Err(CoreError::new(
+                            ErrorCode::InvalidValue,
+                            format!("{name} in {label} is not a text value"),
+                        ));
+                    }
+                    let units = (bytes as usize / 2).min(buffer.len());
+                    let text = &buffer[..units];
+                    let end = text.iter().position(|unit| *unit == 0).unwrap_or(units);
+                    let value = String::from_utf16(&text[..end]).map_err(|_| {
+                        CoreError::new(
+                            ErrorCode::InvalidValue,
+                            format!("{name} in {label} is not valid UTF-16"),
+                        )
+                    });
+                    wipe(&mut buffer);
+                    return value
+                        .map(|value| Some((SecretValue::new(value), kind == REG_EXPAND_SZ)));
+                }
+                ERROR_FILE_NOT_FOUND => return Ok(None),
+                ERROR_MORE_DATA => {
+                    wipe(&mut buffer);
+                    buffer = vec![0; (bytes as usize).div_ceil(2) + 1];
+                }
+                code => {
+                    wipe(&mut buffer);
+                    return Err(failed(&format!("cannot read {name} in {label}"), code));
+                }
+            }
+        }
     }
 }
 
@@ -90,66 +170,60 @@ fn wipe(buffer: &mut [u16]) {
     std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
 }
 
+/// `%NAME%` in a `REG_EXPAND_SZ` value replaced as Windows does when it
+/// builds a new program's environment: by the value `var` gives, else left
+/// as typed.
+fn expand(text: &str, var: impl Fn(&str) -> Option<String>) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        let value = after
+            .find('%')
+            .filter(|&end| end > 0)
+            .and_then(|end| Some((end, var(&after[..end])?)));
+        match value {
+            Some((end, value)) => {
+                out.push_str(&value);
+                rest = &after[end + 1..];
+            }
+            None => {
+                out.push('%');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 impl UserEnvBackend for WindowsUserEnv {
     fn name(&self) -> &str {
         "HKCU\\Environment"
     }
 
     fn get(&self, name: &str) -> Result<Option<SecretValue>, CoreError> {
-        let key = Key::environment(KEY_QUERY_VALUE)?;
-        let value_name = wide(name);
-        let mut buffer: Vec<u16> = vec![0; 256];
-        loop {
-            let mut kind: u32 = 0;
-            let mut bytes = u32::try_from(buffer.len() * 2).unwrap_or(u32::MAX);
-            // SAFETY: `value_name` is NUL-terminated and outlives the call;
-            // `buffer` has room for `bytes` bytes; `kind` and `bytes` are
-            // valid out pointers to locals.
-            let code = unsafe {
-                RegQueryValueExW(
-                    key.0,
-                    value_name.as_ptr(),
-                    ptr::null(),
-                    &raw mut kind,
-                    buffer.as_mut_ptr().cast::<u8>(),
-                    &raw mut bytes,
-                )
+        let Some(key) = Key::open(USER, KEY_QUERY_VALUE)? else {
+            return Ok(None);
+        };
+        Ok(key.text(USER, name)?.map(|(value, _)| value))
+    }
+
+    fn persistent(&self, name: &str) -> Result<Option<SecretValue>, CoreError> {
+        for hive in [USER, SYSTEM] {
+            let Some(key) = Key::open(hive, KEY_QUERY_VALUE)? else {
+                continue;
             };
-            match code {
-                ERROR_SUCCESS => {
-                    if kind != REG_SZ && kind != REG_EXPAND_SZ {
-                        wipe(&mut buffer);
-                        return Err(CoreError::new(
-                            ErrorCode::InvalidValue,
-                            format!("{name} in HKCU\\Environment is not a text value"),
-                        ));
-                    }
-                    let units = (bytes as usize / 2).min(buffer.len());
-                    let text = &buffer[..units];
-                    let end = text.iter().position(|unit| *unit == 0).unwrap_or(units);
-                    let value = String::from_utf16(&text[..end]).map_err(|_| {
-                        CoreError::new(
-                            ErrorCode::InvalidValue,
-                            format!("{name} in HKCU\\Environment is not valid UTF-16"),
-                        )
-                    });
-                    wipe(&mut buffer);
-                    return value.map(|value| Some(SecretValue::new(value)));
+            if let Some((value, expandable)) = key.text(hive, name)? {
+                if !expandable {
+                    return Ok(Some(value));
                 }
-                ERROR_FILE_NOT_FOUND => return Ok(None),
-                ERROR_MORE_DATA => {
-                    wipe(&mut buffer);
-                    buffer = vec![0; (bytes as usize).div_ceil(2) + 1];
-                }
-                code => {
-                    wipe(&mut buffer);
-                    return Err(failed(
-                        &format!("cannot read {name} in HKCU\\Environment"),
-                        code,
-                    ));
-                }
+                let expanded = expand(value.expose(), |var| std::env::var(var).ok());
+                return Ok(Some(SecretValue::new(expanded)));
             }
         }
+        Ok(None)
     }
 
     fn set(&self, name: &str, value: &SecretValue) -> Result<(), CoreError> {
@@ -238,5 +312,31 @@ mod tests {
     fn wide_strings_are_nul_terminated_utf16() {
         assert_eq!(wide("A%b"), vec![0x41, 0x25, 0x62, 0]);
         assert_eq!(wide(""), vec![0]);
+    }
+
+    #[test]
+    fn expandable_values_expand_known_variables_only() {
+        let var = |name: &str| (name == "ROOT").then(|| "C:\\fake".to_owned());
+        assert_eq!(expand("%ROOT%\\bin", var), "C:\\fake\\bin");
+        assert_eq!(expand("a%UNSET%b%ROOT%", var), "a%UNSET%bC:\\fake");
+        assert_eq!(expand("100%", var), "100%");
+        assert_eq!(expand("%%ROOT%", var), "%C:\\fake");
+        assert_eq!(expand("plain", var), "plain");
+    }
+
+    /// Reads the real registry (never writes it): `ComSpec` is a system
+    /// variable on every Windows machine, `REG_EXPAND_SZ`
+    /// (`%SystemRoot%\system32\cmd.exe`), and no user variable.
+    #[test]
+    fn persistent_reads_an_expanded_system_variable() {
+        let value = WindowsUserEnv.persistent("ComSpec").unwrap().unwrap();
+        let expected = std::env::var("ComSpec").unwrap();
+        assert!(value.expose().eq_ignore_ascii_case(&expected), "{expected}");
+        assert!(
+            WindowsUserEnv
+                .persistent("SURJECTION_FAKE_UNSET_0057")
+                .unwrap()
+                .is_none()
+        );
     }
 }

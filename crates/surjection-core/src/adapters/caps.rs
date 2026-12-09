@@ -296,6 +296,14 @@ pub struct Caps {
     /// The client spawns stdio servers without a shell, so Windows `.cmd`
     /// shims (`npx`) run through `cmd /c` (SPEC 5.2).
     pub windows_shell_shim: bool,
+    /// The client starts stdio servers with a fixed list of system
+    /// variables plus the entry's own `env`, never its whole environment:
+    /// Claude Desktop (V2 CD-8) and Codex (which also forwards the variables
+    /// named in `env_vars`). `surject exec` started there sees no other
+    /// variable, so an `env:` source reaches it only when the client
+    /// forwards it by name, or on Windows, where exec reads the user or
+    /// system variable itself (SPEC 11.5).
+    pub fixed_launch_env: bool,
     /// Native timeout fields (all passthrough), with their units.
     pub timeouts: &'static [TimeoutField],
     /// Native fields a server may pass through in `[client.<id>]`.

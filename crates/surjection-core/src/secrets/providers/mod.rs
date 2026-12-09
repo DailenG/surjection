@@ -102,8 +102,10 @@ pub struct Resolver<'a> {
     keyring: &'a dyn KeyringBackend,
     op: &'a OpCli,
     memory: Arc<SecretMemory>,
-    /// Variables Surjection set in the user environment, read there instead
-    /// of in this process's environment (which predates them).
+    /// This machine's user environment: the variables Surjection set there
+    /// are read there instead of in this process's environment (which
+    /// predates them), and any other `env:` source this process lacks is
+    /// read as a user or system variable (Windows), as `surject exec` does.
     user_env: Option<(&'a dyn UserEnvBackend, BTreeSet<String>)>,
 }
 
@@ -134,15 +136,15 @@ impl<'a> Resolver<'a> {
     /// Reads `env:NAME` for each of `names` (case-insensitive, as Windows
     /// compares them) from `backend` instead of the process environment:
     /// the variables `secrets user-env set` wrote ([`crate::secrets::user_env`]),
-    /// so a check right after setting one sees it.
+    /// so a check right after setting one sees it. Any other `env:NAME`
+    /// this process lacks is read with [`UserEnvBackend::persistent`] (a
+    /// user or system variable on Windows), the way `surject exec` reads it.
     pub fn with_user_env(
         mut self,
         backend: &'a dyn UserEnvBackend,
         names: BTreeSet<String>,
     ) -> Self {
-        if !names.is_empty() {
-            self.user_env = Some((backend, names));
-        }
+        self.user_env = Some((backend, names));
         self
     }
 
@@ -170,7 +172,10 @@ impl<'a> Resolver<'a> {
                     ))),
                     Err(err) => Err(Resolution::error(err.message())),
                 },
-                None => env::resolve(self.env, name),
+                None => match &self.user_env {
+                    Some((backend, _)) => env::resolve_or_persistent(self.env, *backend, name),
+                    None => env::resolve(self.env, name),
+                },
             },
             SecretRef::Keyring { service, account } => {
                 keyring::resolve(self.keyring, service, account)
@@ -205,11 +210,33 @@ impl<'a> Resolver<'a> {
                     Err(resolution) => resolution,
                 }
             }
+            SecretRef::Env { name } => match self.resolve(reference) {
+                Ok(_) if self.session_only(name) => Resolution::new(
+                    SecretStatus::Resolved,
+                    format!(
+                        "{name} is set in this session only, not as a user or system variable, \
+                         so servers Claude Desktop starts do not get it"
+                    ),
+                ),
+                Ok(_) => Resolution::resolved(),
+                Err(resolution) => resolution,
+            },
             _ => match self.resolve(reference) {
                 Ok(_) => Resolution::resolved(),
                 Err(resolution) => resolution,
             },
         }
+    }
+
+    /// Whether `name` is in this process's environment but neither a user
+    /// nor a system variable, on a machine that has those (Windows): Claude
+    /// Desktop starts servers without it (V2 CD-8).
+    fn session_only(&self, name: &str) -> bool {
+        self.env.var(name).is_some()
+            && self
+                .user_env
+                .as_ref()
+                .is_some_and(|(backend, _)| matches!(backend.persistent(name), Ok(None)))
     }
 
     /// Stores `value` in the OS keyring and remembers it for the scanner.

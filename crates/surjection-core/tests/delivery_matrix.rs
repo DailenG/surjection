@@ -252,6 +252,7 @@ fn tier_a_delivery_matrix() {
         ("pi", Os::Linux),
         ("codex", Os::Linux),
         ("claude-desktop", Os::Windows),
+        ("claude-desktop", Os::MacOs),
     ] {
         golden.push_str(&rendered_file(&fx, &desired, client, os));
         golden.push('\n');
@@ -462,18 +463,6 @@ fn inline_is_refused_for_shared_targets() {
         ),
         "{err}"
     );
-    // An env reference Claude Desktop cannot expand launches; it is never
-    // written inline when `surject exec` can carry it.
-    let private = render_one(
-        &fx,
-        &desired,
-        &delivery,
-        &env,
-        "claude-desktop",
-        "hass",
-        Sharing::Private,
-    );
-    assert_eq!(private.unwrap().delivery.unwrap().as_str(), "launch");
 
     // Launch in a shared file starts the bare `surject`, so the file stays
     // portable; private files get the absolute path.
@@ -582,12 +571,14 @@ fn codex_forwards_the_variable_a_renamed_env_source_launches_from() {
     };
     assert_eq!(stdio.args[..3], ["exec", "--ref", "API_KEY=env:HASS_TOKEN"]);
     assert_eq!(stdio.forward_env, ["HASS_TOKEN"]);
-    // Other clients pass their whole environment on: nothing to forward.
+    // Claude Desktop forwards nothing by name: on Windows `surject exec`
+    // reads the user or system variable itself.
+    let windows = synthetic_env(Os::Windows);
     let out = render_one(
         &fx,
         &desired,
         &delivery,
-        &env,
+        &windows,
         "claude-desktop",
         "renamed",
         Sharing::Private,
@@ -597,6 +588,66 @@ fn codex_forwards_the_variable_a_renamed_env_source_launches_from() {
         panic!("stdio");
     };
     assert!(stdio.forward_env.is_empty());
+}
+
+#[test]
+fn claude_desktop_launches_env_sources_on_windows_only() {
+    let fx = Fx::new();
+    store(&fx);
+    fx.edit("explicit launch", |tx| {
+        tx.write(
+            "servers/hass-launch.toml",
+            server_text(
+                "hass-launch",
+                "transport = \"stdio\"\ncommand = \"hass-mcp\"\n[env]\nHASS_TOKEN = \
+                 \"${env:HASS_TOKEN}\"\n[delivery]\nmode = \"launch\"\n",
+            ),
+        )
+    });
+    let desired = desired(&fx);
+    // Claude Desktop starts servers with a fixed set of system variables
+    // plus the entry's `env` (V2 CD-8). On Windows `surject exec` reads the
+    // user or system variable, so an env source launches; on macOS nothing
+    // can reach the server, so `auto` blocks it instead of writing an entry
+    // that exits 77, and never writes the value.
+    let one = |os: Os, server: &str| {
+        let delivery =
+            DeliveryEnv::new(Some(launcher(os)), keyring()).with_op(op(OpVersion::new(2, 42, 0)));
+        let env = synthetic_env(os).with_var("HASS_TOKEN", "fake-hass-value-0001");
+        render_one(
+            &fx,
+            &desired,
+            &delivery,
+            &env,
+            "claude-desktop",
+            server,
+            Sharing::Private,
+        )
+    };
+    for server in ["hass", "renamed", "hass-launch"] {
+        let out = one(Os::Windows, server).unwrap();
+        assert_eq!(out.delivery.unwrap().as_str(), "launch", "{server}");
+    }
+    for server in ["hass", "renamed"] {
+        let err = one(Os::MacOs, server).unwrap_err();
+        assert_eq!(err.code(), ErrorCode::NoSecretFreeDelivery, "{server}");
+        assert!(!err.message().contains("fake-hass-value-0001"), "{err}");
+        assert!(
+            err.message().contains(
+                "it starts servers with a fixed set of system variables only, and outside \
+                 Windows `surject exec` cannot read the variable either"
+            ) && err.message().contains(
+                "fixes: use an alias that points at the OS keyring or 1Password on this machine \
+                 instead, or turn the server off for Claude Desktop, or allow inline"
+            ),
+            "{err}"
+        );
+    }
+    let err = one(Os::MacOs, "hass-launch").unwrap_err();
+    assert_eq!(err.code(), ErrorCode::DeliveryUnavailable);
+    // Provider references launch on macOS too: exec reads them itself.
+    let out = one(Os::MacOs, "github").unwrap();
+    assert_eq!(out.delivery.unwrap().as_str(), "launch");
 }
 
 #[test]

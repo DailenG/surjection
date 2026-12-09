@@ -14,6 +14,26 @@ command keeps working.
 
 ## [Unreleased]
 
+### Changed
+
+- On Windows, **Check all** and `surject secrets check` also read your
+  user and system variables, so a variable you set after Surjection
+  started shows as found without a restart. A variable set only in
+  Surjection's own session (for example in the terminal you ran it from)
+  is marked: Claude Desktop's servers don't get it.
+
+### Fixed
+
+- Claude Desktop: a server whose secret is an environment variable
+  (`env:NAME`) did not start, because Claude Desktop passes its servers
+  only a fixed set of system variables
+  ([#57](https://github.com/DailenG/surjection/issues/57)). On Windows,
+  `surject exec` now reads a variable it was not given as your user
+  variable, else the system variable, for every client; set it there, not
+  only in a terminal. On macOS, Surjection blocks such a server for
+  Claude Desktop and names the fixes instead of writing an entry that
+  fails to start.
+
 ## [1.6.0] - 2026-12-09
 
 ### Added

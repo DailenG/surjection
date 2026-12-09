@@ -1306,7 +1306,7 @@ const messages = {
   "settings.secrets.providerState.available": "Available",
   "settings.secrets.providerState.unavailable": "Unavailable",
   "settings.secrets.providerState.error": "Error",
-  "settings.secrets.env.description": `The client reads an env:NAME variable from its own environment. Check all sees only ${PRODUCT_NAME}'s environment (and the user variables set here), so restart ${PRODUCT_NAME} after setting one yourself.`,
+  "settings.secrets.env.description": `The client reads an env:NAME variable from its own environment. Claude Desktop passes its servers none: on Windows ${BIN_NAME} exec reads the user or system variable for them, and on macOS such a reference is blocked for Claude Desktop. On Windows, Check all reads user and system variables too; elsewhere it sees only ${PRODUCT_NAME}'s environment, so restart ${PRODUCT_NAME} after setting one yourself.`,
   "settings.secrets.keyring.available": "Available",
   "settings.secrets.keyring.unavailable":
     "No OS keyring is available. On Linux, run a Secret Service such as GNOME Keyring or KWallet.",

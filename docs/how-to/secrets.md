@@ -56,7 +56,7 @@ but it was not tested in that client.
 | Pi | Yes | No | Yes (not verified) | No |
 | Grok Build TUI | Yes (not verified) | No | Yes (not verified) | No |
 | Codex | Whole value only. Under the same name Codex forwards it (`env_vars`); under another name the client starts `surject exec`, which reads it | No | Yes: the whole value, or `Bearer ` and the variable in `Authorization` | No |
-| Claude Desktop | Whole value only, through `surject exec`, which reads Claude Desktop's environment (not verified) | No | No remote servers | No remote servers |
+| Claude Desktop | Windows: whole value only, through `surject exec`, which reads the user or system variable (Claude Desktop passes servers no other variable). macOS: No | No | No remote servers | No remote servers |
 | Antigravity | Whole value only, through `surject exec` (not verified) | No | No | No |
 
 "Whole value only" means text around the variable (`--token=${env:X}` in
@@ -67,6 +67,21 @@ Windsurf, OpenCode and Devin Desktop don't expand `cwd`; Codex, Pi, Grok
 Build TUI, Claude Desktop and Antigravity expand neither. For other
 clients, **More options > Preview client entries** in the server's dialog
 shows what each client file gets.
+
+**Claude Desktop passes servers almost no variables.** It starts a local
+server with a fixed set of system variables (such as `PATH`, `APPDATA`,
+`TEMP` and `USERPROFILE`) plus the entry's own `env`, and nothing else
+from its environment; it doesn't expand `${...}` either (checked in
+Claude Desktop 18.35363.2.0 on Windows). So on **Windows**, when a
+variable isn't in the environment `surject exec` was started with,
+`surject exec` reads it the way programs started from now on get it:
+the user variable, else the system variable. This works for every
+client, and the variable must be a user or system variable for Claude
+Desktop: one set only in a terminal never reaches its servers. On
+**macOS** nothing can bring the variable to Claude Desktop's servers, so
+Surjection blocks the server there (`no_secret_free_delivery`) instead of
+writing an entry that fails to start; point the alias at the keyring or
+1Password on that Mac instead.
 
 Where a cell says **No**, Surjection does not write the variable's current
 value into the client file. It blocks that client for the server (the card
@@ -118,11 +133,12 @@ this machine only. It never replaces a variable it didn't set unless you
 confirm (`--overwrite`), and **Remove user variable** deletes it only while
 it still holds the value Surjection wrote (`--force` otherwise). **Check
 all** reads these variables from the registry, so they show as resolved
-right away. **Stop managing** lists them; they stay until you remove them.
-Only the check reads the registry: where **Inline** delivery writes a
-variable's value into a client file, Surjection uses the value it started
-with, so restart Surjection after setting or changing a variable such a
-server needs.
+right away; it reads any other user or system variable a reference needs
+the same way, as `surject exec` does. **Stop managing** lists them; they
+stay until you remove them. Where **Inline** delivery writes a variable's
+value into a client file, Surjection uses the value it started with, so
+restart Surjection after setting or changing a variable such a server
+needs.
 
 **Windows, by hand.** Open **Edit environment variables for your account**
 from the Start menu and add the variable under **User variables**. Or in
@@ -136,7 +152,9 @@ Don't use `setx`: it puts the value on a command line and cuts it at 1024
 characters. Programs started afterwards from the Start menu or taskbar see
 the variable. Programs already running don't, and neither do terminals
 already open or what they start (including VS Code, Claude Desktop and
-Codex started earlier). Signing out and back in covers everything.
+Codex started earlier), except servers they start through `surject exec`,
+which reads a variable missing from its environment from the registry.
+Signing out and back in covers everything.
 
 **macOS** (not tested). Terminal clients read your shell profile: put
 `export GITHUB_TOKEN=...` in a file only you can read (`chmod 600`) and
@@ -150,14 +168,20 @@ line for a moment):
 read -rs VALUE && launchctl setenv GITHUB_TOKEN "$VALUE"; unset VALUE
 ```
 
+This doesn't reach Claude Desktop's servers: Claude Desktop passes them no
+such variable, so Surjection blocks a variable reference for it on macOS.
+
 **Linux** (not tested). Graphical sessions read
 `~/.config/environment.d/*.conf` (`GITHUB_TOKEN=...`) at the next login.
 Shells, SSH and WSL read `~/.profile` or `~/.bashrc`; source a separate
 `chmod 600` file from there rather than writing the value into a file you
 keep in a dotfiles repository.
 
-Then restart the client. **Check all** in Surjection sees only
-Surjection's own environment, so restart Surjection too before checking.
+Then restart the client. On Windows, **Check all** reads user and system
+variables too, so no restart of Surjection is needed, and it notes a
+variable that is set only in Surjection's own session: Claude Desktop's
+servers don't get that one. On macOS and Linux it sees only Surjection's
+own environment, so restart Surjection too before checking.
 
 ## Give a server an alias
 
