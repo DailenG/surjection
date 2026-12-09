@@ -33,7 +33,7 @@ pkgbase = surjection
 	options = !lto
 	source = surjection-1.5.0.tar.gz::https://github.com/DailenG/surjection/archive/refs/tags/v1.5.0.tar.gz
 	source = surjection.desktop
-	sha256sums = SKIP
+	sha256sums = 8fa3fb81f26e51aae09e55bc59dbe6b7d058738d286e1e2d221a71e00eb8d982
 	sha256sums = 319054033ab7b0485cb190eaeb12e99bc6b469cde1313ca7fb1dc376f3953c3c
 
 pkgname = surjection
