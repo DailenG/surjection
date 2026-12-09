@@ -55,6 +55,39 @@ export const FEATURE_KEYS = {
   environment_listing: "settings.secrets.op.feature.environmentListing",
 } as const satisfies Record<OpFeatureDto, MessageKey>;
 
+/** The three places an alias can point at: the checklist's fixes, "Change…" and "Add alias…" (#56). */
+export type FixKind = "keyring" | "op" | "env";
+
+export const FIX_KINDS: readonly FixKind[] = ["keyring", "op", "env"];
+
+export const FIX_KEYS = {
+  keyring: "settings.secrets.fix.keyring",
+  op: "settings.secrets.fix.op",
+  env: "settings.secrets.fix.env",
+} as const satisfies Record<FixKind, MessageKey>;
+
+export const FIX_INPUT_KEYS = {
+  keyring: "settings.secrets.fix.keyringInput",
+  op: "settings.secrets.fix.opInput",
+  env: "settings.secrets.fix.envInput",
+} as const satisfies Record<FixKind, MessageKey>;
+
+/** An environment variable name, as core checks it. */
+export const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** A secret alias, as core checks it: 1 to 64 letters, digits and '_', not starting with a digit. */
+export const SECRET_ALIAS = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+
+/** Whether `value` (trimmed, except a keyring value) is usable for `kind`. */
+export function fixValueValid(kind: FixKind, value: string) {
+  return kind === "keyring" ? value !== "" : kind === "op" ? value.startsWith("op://") : ENV_NAME.test(value);
+}
+
+/** The reference an op or env fix points the alias at (a keyring value goes to `keyring://surjection/<ALIAS>`). */
+export function fixReference(kind: "op" | "env", value: string) {
+  return kind === "env" ? `env:${value}` : value;
+}
+
 /** A 1Password alias without the CLI reads "1Password CLI not found" (SPEC 11.11). */
 export function statusLabel(check: AliasCheck) {
   const reference = check.reference ?? "";

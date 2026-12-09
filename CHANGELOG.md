@@ -14,6 +14,22 @@ command keeps working.
 
 ## [Unreleased]
 
+### Added
+
+- **Add and change secret aliases in the app.** Settings, Secrets has
+  **Add alias…** above the list (and **Add…** next to an alias a server
+  uses but nothing defines), and **Change…** on every alias row: point it
+  at a value in the OS keyring, a 1Password item or an environment
+  variable, for every machine or this machine only. Moving an alias off
+  the keyring offers to delete the keyring value on this machine, after
+  the new reference is saved. On the command line, `surject secrets set`
+  takes `--clear-keyring` for the same.
+
+### Changed
+
+- The server dialog's hint on secrets now says to add a new one in
+  Settings, Secrets instead of with `surject secrets set`.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added

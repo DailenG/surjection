@@ -821,6 +821,7 @@ export function createMockTransport(options: MockTransportOptions = {}): MockTra
       ok({ aliases: [], undefined: [], environment: null, opAccount: null, serviceAccountSet: false, userEnvSupported: false }),
     checkSecrets: async () => ok([]),
     setSecretReference: async () => ok(MOCK_CHANGE),
+    changeSecretReference: async () => ok({ change: MOCK_CHANGE, keyringCleared: null }),
     setSecretKeyringValue: async () => ok(MOCK_CHANGE),
     clearSecretKeyringValue: async () => ok(false),
     setOpServiceAccount: async () => ok(null),

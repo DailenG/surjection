@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use surjection_core::local_settings::LOCAL_SETTINGS_FILE;
 use surjection_core::remote::config::REMOTES_FILE;
+use surjection_testkit::MemKeyringMode;
 
 use super::history::{self, HistoryFilter, HistoryScope};
 use super::remotes::{self, FolderModeDto, RestoreFromKind, SourceRef};
@@ -729,6 +730,98 @@ fn environment_variable_fix_and_service_account() {
     assert!(secrets::overview(&fx.core).unwrap().service_account_set);
     assert!(secrets::clear_service_account(&fx.core).unwrap());
     assert!(!secrets::overview(&fx.core).unwrap().service_account_set);
+}
+
+/// "Change…" (#56): the keyring entry goes only after the new reference is
+/// saved, and only when nothing on this machine still points at it.
+#[test]
+fn change_deletes_the_keyring_entry_it_replaces_after_the_commit() {
+    let fx = Fx::new();
+    let entry = |account: &str| fx.keyring.peek("surjection", account);
+    secrets::set_keyring_value(&fx.core, "FAKE_PAT", SECRET_VALUE, SecretScope::Store).unwrap();
+
+    // A reference that does not parse changes nothing and keeps the value.
+    let before = fx.commits();
+    assert!(
+        secrets::change_reference(&fx.core, "FAKE_PAT", "op://vault", SecretScope::Store, true)
+            .is_err()
+    );
+    assert_eq!(fx.commits(), before);
+    assert_eq!(entry("FAKE_PAT").as_deref(), Some(SECRET_VALUE));
+
+    // Without the choice the entry stays.
+    let kept = secrets::change_reference(
+        &fx.core,
+        "FAKE_PAT",
+        "env:FAKE_PAT_VAR",
+        SecretScope::Store,
+        false,
+    )
+    .unwrap();
+    assert_eq!(kept.keyring_cleared, None);
+    assert_eq!(entry("FAKE_PAT").as_deref(), Some(SECRET_VALUE));
+
+    secrets::set_keyring_value(&fx.core, "FAKE_PAT", SECRET_VALUE, SecretScope::Store).unwrap();
+    let moved = secrets::change_reference(
+        &fx.core,
+        "FAKE_PAT",
+        "op://Fake/Item/credential",
+        SecretScope::Store,
+        true,
+    )
+    .unwrap();
+    assert_eq!(fx.commits(), before + 3);
+    assert_eq!(
+        moved.keyring_cleared.as_deref(),
+        Some("keyring://surjection/FAKE_PAT")
+    );
+    assert!(moved.change.warnings.is_empty());
+    assert_eq!(entry("FAKE_PAT"), None);
+    let overview = secrets::overview(&fx.core).unwrap();
+    assert_eq!(overview.aliases[0].reference, "op://Fake/Item/credential");
+
+    // A shared change under this machine's own keyring reference leaves it
+    // in use here.
+    secrets::set_keyring_value(&fx.core, "FAKE_KEY", SECRET_VALUE, SecretScope::ThisMachine)
+        .unwrap();
+    let shared = secrets::change_reference(
+        &fx.core,
+        "FAKE_KEY",
+        "env:FAKE_KEY_VAR",
+        SecretScope::Store,
+        true,
+    )
+    .unwrap();
+    assert_eq!(shared.keyring_cleared, None);
+    assert_eq!(entry("FAKE_KEY").as_deref(), Some(SECRET_VALUE));
+
+    // A keyring that refuses: the reference is saved, the failure is a
+    // warning of the change.
+    fx.keyring.set_mode(MemKeyringMode::Locked);
+    let locked = secrets::change_reference(
+        &fx.core,
+        "FAKE_KEY",
+        "env:FAKE_KEY_VAR",
+        SecretScope::ThisMachine,
+        true,
+    )
+    .unwrap();
+    assert_eq!(locked.keyring_cleared, None);
+    assert_eq!(locked.change.warnings.len(), 1);
+    assert!(
+        locked.change.warnings[0]
+            .message
+            .starts_with("FAKE_KEY is saved, but its keyring entry could not be deleted"),
+        "{:?}",
+        locked.change.warnings
+    );
+    let overview = secrets::overview(&fx.core).unwrap();
+    let key = overview
+        .aliases
+        .iter()
+        .find(|a| a.alias == "FAKE_KEY")
+        .unwrap();
+    assert_eq!(key.reference, "env:FAKE_KEY_VAR");
 }
 
 #[test]

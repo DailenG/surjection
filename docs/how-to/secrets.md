@@ -165,8 +165,17 @@ Surjection's own environment, so restart Surjection too before checking.
   OS keyring by default ([Install and bring in your existing setup](first-run.md)).
 - **Pasting** a setup page's snippet: the token goes where you choose
   ([Add an MCP server from a README or setup page](paste-token.md)).
-- **On the command line**, then pick it in the server's dialog under
-  **Reference > Secret: GITHUB_TOKEN**:
+- **In the app**: **Settings > Secrets > Add alias…**. Type the alias,
+  choose **Enter value into keyring** (the value is masked and never
+  shown again), **Choose a 1Password item** or **Use environment
+  variable**, and select **Add alias**. An alias a server already uses but
+  nothing defines is listed under **Used but not defined** with **Add…**
+  next to it. Then pick it in the server's dialog under
+  **Reference > Secret: GITHUB_TOKEN**.
+
+  <picture><source media="(prefers-color-scheme: dark)" srcset="../media/secrets-add-alias.dark.webp"><img src="../media/secrets-add-alias.light.webp" alt="Add an alias: NOTION_TOKEN as the alias, Choose a 1Password item selected with op://Work/Notion/token as the reference, and This machine only not ticked." width="608" height="454"></picture>
+
+- **On the command line**, then pick it the same way:
 
 ```powershell
 # PowerShell 7: keyring (the value is read from stdin, not typed on the command line)
@@ -190,25 +199,44 @@ quotes so the shell leaves it alone:
 there is refused with `leak_detected`.
 
 **Settings > Secrets** lists every alias, its reference and the servers in
-**Used by**. **Check all** marks each one **Resolved**, **Missing**,
-**Locked: sign in or approve** or another status (with the reason under
-it), and an alias that doesn't resolve gets **Enter value into keyring**,
-**Choose a 1Password item** and **Use environment variable** on its row.
+**Used by**, with **Change…** on each row (see
+[Move an alias to another place](#move-an-alias-to-another-place)).
+**Check all** marks each one **Resolved**, **Missing**, **Locked: sign in
+or approve** or another status (with the reason under it), and an alias
+that doesn't resolve gets **Enter value into keyring**, **Choose a
+1Password item** and **Use environment variable** on its row.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../media/secrets-checklist.dark.webp"><img src="../media/secrets-checklist.light.webp" alt="The Secrets checklist: GITHUB_TOKEN and SENTRY_TOKEN resolved, LINEAR_API_KEY missing and blocking the apply, with Enter value into keyring selected and an empty Value field." width="1060" height="622"></picture>
 
 ## Move an alias to another place
 
-An alias that already resolves shows no fix buttons, so moving it is done
-on the command line for now
-([#56](https://github.com/DailenG/surjection/issues/56) plans it for the
-app). For example, from the keyring to a variable:
+In **Settings > Secrets**, choose **Change…** on the alias's row (it works
+for any alias, resolved or not) and pick where the value lives now:
+**Enter value into keyring**, **Choose a 1Password item** or **Use
+environment variable**. **This machine only** keeps the change on this
+computer, so another machine can keep its own source; it starts ticked
+when this machine already has its own reference for the alias.
+
+Moving an alias off the keyring offers **Delete the keyring value on this
+machine**. Surjection deletes the entry only after the new reference is
+saved, so a change that fails keeps the value. Other machines keep their
+own keyring entries. For example, from the keyring to a variable:
 
 1. Set the variable ([above](#set-a-user-environment-variable)).
-2. To delete the keyring copy, run `surject secrets clear GITHUB_TOKEN`
-   first. It works only while the alias still points at the keyring.
-3. Run `surject secrets set GITHUB_TOKEN --ref env:GITHUB_TOKEN` (add
-   `--this-machine` to change this machine only).
+2. **Change…** on the alias's row, **Use environment variable**, type the
+   variable's name, tick **Delete the keyring value on this machine**, and
+   **Save**.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../media/secrets-change-alias.dark.webp"><img src="../media/secrets-change-alias.light.webp" alt="Change GITHUB_TOKEN: it points at keyring://surjection/GITHUB_TOKEN; Use environment variable is selected with GITHUB_TOKEN as the name, This machine only is not ticked, and Delete the keyring value on this machine is ticked." width="608" height="432"></picture>
+
+On the command line, `--clear-keyring` does the same:
+
+```powershell
+surject secrets set GITHUB_TOKEN --ref env:GITHUB_TOKEN --clear-keyring
+```
+
+Add `--this-machine` to change this machine only. The keyring entry is
+deleted only when no alias points at it any more.
 
 The change is applied like any other: each client gets the delivery that
 fits it, and clients that can't use the new place are blocked (see the
@@ -240,7 +268,10 @@ tables). Restart open clients.
 
 - A reference change is a store commit: **History**, select it, **Restore
   this version** on the commit before it, or `surject restore <REV> --path
-  secrets` ([Undo a change or restore a client file](undo.md)).
+  secrets` ([Undo a change or restore a client file](undo.md)). A keyring
+  value deleted with the change doesn't come back: the alias points at the
+  keyring again, without a value, until you enter it with **Change… >
+  Enter value into keyring**.
 - `surject secrets clear GITHUB_TOKEN` deletes the keyring value on this
   machine (the reference stays).
 - After an import moved tokens out of a client file, the backup taken

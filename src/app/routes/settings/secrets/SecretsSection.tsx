@@ -1,9 +1,10 @@
 // Settings > Secrets (SPEC 13.6 item 5, 11.9-11.11): the providers of this
 // machine ("1Password CLI not found" with install steps when `op` is
 // missing), the service account token, the 1Password account, the alias
-// list, "Check all" (an explicit action: resolving may prompt 1Password)
-// with the checklist and its fixes, "Map a 1Password Environment", and on
-// Windows each alias's "Set as user variable…" / "Remove user variable" (#58).
+// list with "Add alias…" and each alias's "Change…" (#56), "Check all" (an
+// explicit action: resolving may prompt 1Password) with the checklist and
+// its fixes, "Map a 1Password Environment", and on Windows each alias's
+// "Set as user variable…" / "Remove user variable" (#58).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,6 +13,7 @@ import { SettingsGroup, SettingsItem } from "@/app/components/SettingsGroup";
 import { useNotifications } from "@/app/components/notifications";
 import { failureText } from "@/app/routes/projects/labels";
 import { PasswordDialog } from "@/app/routes/settings/SettingsDialog";
+import { AliasDialog } from "@/app/routes/settings/secrets/AliasDialog";
 import { MapEnvironmentDialog } from "@/app/routes/settings/secrets/MapEnvironmentDialog";
 import { SecretsChecklist } from "@/app/routes/settings/secrets/SecretsChecklist";
 import { RemoveUserVariableDialog, SetUserVariableDialog } from "@/app/routes/settings/secrets/UserVariableDialogs";
@@ -137,6 +139,9 @@ export function SecretsSection({ onOpenPending }: SecretsSectionProps) {
   const [settingToken, setSettingToken] = useState(false);
   const [mapping, setMapping] = useState(false);
   const [settingVariable, setSettingVariable] = useState<AliasEntry | null>(null);
+  const [editing, setEditing] = useState<
+    { mode: "add"; initialName?: string } | { mode: "change"; alias: AliasEntry } | null
+  >(null);
   const [removingVariable, setRemovingVariable] = useState<AliasEntry | null>(null);
   const onError = (error: unknown) => notify({ tone: "error", message: failureText(error) });
   const refreshSecrets = () => queryClient.invalidateQueries({ queryKey: storeQueryKeys.secrets });
@@ -264,6 +269,13 @@ export function SecretsSection({ onOpenPending }: SecretsSectionProps) {
               >
                 {t("settings.secrets.checkAll")}
               </button>
+              <button
+                className="secondary-button secondary-button--compact"
+                type="button"
+                onClick={() => setEditing({ mode: "add" })}
+              >
+                {t("settings.secrets.alias.add")}
+              </button>
               <button className="secondary-button secondary-button--compact" type="button" onClick={() => setMapping(true)}>
                 {t("settings.secrets.mapEnvironment")}
               </button>
@@ -281,7 +293,7 @@ export function SecretsSection({ onOpenPending }: SecretsSectionProps) {
                     <th scope="col">{t("settings.secrets.aliases.column.alias")}</th>
                     <th scope="col">{t("settings.secrets.aliases.column.reference")}</th>
                     <th scope="col">{t("settings.secrets.aliases.column.servers")}</th>
-                    {data.userEnvSupported ? <th scope="col">{t("settings.secrets.aliases.column.actions")}</th> : null}
+                    <th scope="col">{t("settings.secrets.aliases.column.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -314,9 +326,17 @@ export function SecretsSection({ onOpenPending }: SecretsSectionProps) {
                         <code>{alias.reference}</code>
                       </td>
                       <td>{alias.servers.length > 0 ? alias.servers.join(", ") : t("settings.secrets.aliases.unused")}</td>
-                      {data.userEnvSupported ? (
-                        <td>
-                          {alias.userVariable ? (
+                      <td>
+                        <div className="settings-secrets-actions">
+                          <button
+                            className="secondary-button secondary-button--compact"
+                            type="button"
+                            aria-label={t("settings.secrets.alias.changeAria", { alias: alias.alias })}
+                            onClick={() => setEditing({ mode: "change", alias })}
+                          >
+                            {t("settings.secrets.alias.change")}
+                          </button>
+                          {!data.userEnvSupported ? null : alias.userVariable ? (
                             <button
                               className="secondary-button secondary-button--compact"
                               type="button"
@@ -335,8 +355,8 @@ export function SecretsSection({ onOpenPending }: SecretsSectionProps) {
                               {t("settings.secrets.userVar.set")}
                             </button>
                           )}
-                        </td>
-                      ) : null}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -347,7 +367,17 @@ export function SecretsSection({ onOpenPending }: SecretsSectionProps) {
                 <h4 className="settings-subheading">{t("settings.secrets.aliases.undefined")}</h4>
                 <ul aria-label={t("settings.secrets.aliases.undefined")}>
                   {data.undefined.map((alias) => (
-                    <li key={alias}>{alias}</li>
+                    <li key={alias}>
+                      <span>{alias}</span>
+                      <button
+                        className="ghost-button"
+                        type="button"
+                        aria-label={t("settings.secrets.alias.addUndefinedAria", { alias })}
+                        onClick={() => setEditing({ mode: "add", initialName: alias })}
+                      >
+                        {t("settings.secrets.alias.addUndefined")}
+                      </button>
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -393,6 +423,17 @@ export function SecretsSection({ onOpenPending }: SecretsSectionProps) {
           alias={removingVariable}
           name={removingVariable.userVariable}
           onClose={() => setRemovingVariable(null)}
+        />
+      ) : null}
+      {editing?.mode === "change" ? (
+        <AliasDialog mode="change" alias={editing.alias} onClose={() => setEditing(null)} />
+      ) : null}
+      {editing?.mode === "add" ? (
+        <AliasDialog
+          mode="add"
+          taken={data?.aliases.map((alias) => alias.alias) ?? []}
+          initialName={editing.initialName}
+          onClose={() => setEditing(null)}
         />
       ) : null}
     </SettingsGroup>

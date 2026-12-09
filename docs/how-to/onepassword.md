@@ -37,9 +37,9 @@ particular for remote servers.
      token, choose **1Password reference** with the reference from step 2.
      Then skip to step 4.
    - **Importing:** choose **1Password reference** in the import dialog.
-   - **A server you already have:** run step 3 on the command line, then in
-     the server's dialog choose **Reference > Secret: GITHUB_TOKEN** for
-     that variable or header.
+   - **A server you already have:** run step 3 (**Add alias…** in the app,
+     or the command line), then in the server's dialog choose
+     **Reference > Secret: GITHUB_TOKEN** for that variable or header.
 1. **Put the secret in 1Password.** An **API Credential** item keeps a
    token in its `credential` field. Use a vault you create yourself (for
    example `MCP`), not Personal, Private, Employee or your account's default
@@ -48,9 +48,11 @@ particular for remote servers.
 2. **Copy its reference.** Open the item, select the menu next to the
    field, and choose **Copy Secret Reference**. You get something like
    `op://MCP/GitHub PAT/credential`.
-3. **Point the alias at it.** For an alias that doesn't resolve yet: in
-   **Settings > Secrets**, choose **Check all**, then on its row **Choose a
-   1Password item**, paste the reference, and **Save**. Or:
+3. **Point the alias at it.** In **Settings > Secrets**, choose
+   **Change…** on the alias's row (or **Add alias…** for a new one), then
+   **Choose a 1Password item**, paste the reference, and **Save**. For an
+   alias that doesn't resolve yet, **Check all** offers the same on its
+   checklist row. Or:
 
    ```powershell
    surject secrets set GITHUB_TOKEN --ref 'op://MCP/GitHub PAT/credential'
@@ -65,13 +67,13 @@ particular for remote servers.
 ### Move an alias from the keyring
 
 An alias that already works from the keyring (for example after an
-import) shows **Resolved** and has no fix buttons. Move it on the command
-line. To delete the keyring copy too, clear it first (`clear` works only
-while the alias points at the keyring):
+import) moves the same way: **Change…** on its row, **Choose a 1Password
+item**, paste the reference, and tick **Delete the keyring value on this
+machine** to remove the keyring copy once the new reference is saved. On
+the command line:
 
 ```powershell
-surject secrets clear GITHUB_TOKEN
-surject secrets set GITHUB_TOKEN --ref 'op://MCP/GitHub PAT/credential'
+surject secrets set GITHUB_TOKEN --ref 'op://MCP/GitHub PAT/credential' --clear-keyring
 ```
 
 ## What to expect

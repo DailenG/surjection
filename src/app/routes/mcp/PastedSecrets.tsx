@@ -7,6 +7,7 @@ import { t, type MessageKey } from "@/i18n/en";
 import type { ConvertedServer, PastedSecret, PastedSecretChoice, ServerDraft } from "@/ipc/bindings";
 import { DEFAULT_SECRET_ANSWER, secretProblem, secretTarget, type SecretAnswer } from "@/app/routes/import/model";
 import { SECRET_DESTINATIONS, SecretChooser } from "@/app/routes/import/SecretChooser";
+import { SECRET_ALIAS } from "@/app/routes/settings/secrets/labels";
 
 /** The secrets of the pasted server the form was filled from (#45), one per `ConvertedServer.secrets`. */
 export type PastedState = {
@@ -25,9 +26,6 @@ const PASTE_SECRET_CHOICES: AppSelectOption<SecretAnswer["choice"]>[] = [
   ...SECRET_DESTINATIONS,
   { value: "skip", label: t("mcp.dialog.paste.secret.later") },
 ];
-
-/** A secret alias (`model::ids`): 1 to 64 letters, digits and `_`, not starting with a digit. */
-const SECRET_ALIAS = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
 export function pastedStateOf(result: ConvertedServer, server: number): PastedState | null {
   if (result.secrets.length === 0) {

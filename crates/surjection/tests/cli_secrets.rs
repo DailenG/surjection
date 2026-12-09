@@ -2,9 +2,9 @@
 //! temp `SURJECTION_HOME` and profile (`TempHome::command`: cleared
 //! environment, `PATH` = the temp `bin/` holding `op-stub` as `op`, or
 //! nothing). No test here reaches the OS keyring: keyring paths are
-//! covered in core with the in-memory backend, and the one CLI test that
-//! needs a keyring entry (the service account token) uses the test
-//! keyring file (`TempHome::keyring_file`).
+//! covered in core with the in-memory backend, and the CLI tests that need
+//! a keyring entry (the service account token, `set --clear-keyring`) use
+//! the test keyring file (`TempHome::keyring_file`).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -303,6 +303,66 @@ fn bad_input_is_refused_before_anything_is_stored() {
         (code, doc["error"]["code"].as_str()),
         (1, Some("not_found"))
     );
+}
+
+/// `secrets set --clear-keyring` (#56): the old keyring entry goes after
+/// the change is saved, never when the change is refused.
+#[test]
+fn set_with_clear_keyring_deletes_the_old_entry_after_the_change() {
+    let cli = Cli::new();
+    let keyring = cli.th.keyring_file();
+    let entries =
+        || -> Value { serde_json::from_str(&std::fs::read_to_string(&keyring).unwrap()).unwrap() };
+    std::fs::write(
+        &keyring,
+        json!({ "surjection/GITHUB_PAT": "fake-keyring-pat-0005" }).to_string(),
+    )
+    .unwrap();
+    cli.ok(&[
+        "secrets",
+        "set",
+        "GITHUB_PAT",
+        "--ref",
+        "keyring://surjection/GITHUB_PAT",
+    ]);
+
+    let (code, doc) = cli.json(&[
+        "secrets",
+        "set",
+        "GITHUB_PAT",
+        "--ref",
+        "op://vault/item",
+        "--clear-keyring",
+    ]);
+    assert_eq!(
+        (code, doc["error"]["code"].as_str()),
+        (1, Some("invalid_ref"))
+    );
+    assert!(entries().get("surjection/GITHUB_PAT").is_some());
+
+    let set = cli.ok(&[
+        "secrets",
+        "set",
+        "GITHUB_PAT",
+        "--ref",
+        "env:HOME",
+        "--clear-keyring",
+    ]);
+    assert_eq!(set["cleared"], "keyring://surjection/GITHUB_PAT");
+    assert_eq!(set["clear_error"], Value::Null);
+    assert!(entries().get("surjection/GITHUB_PAT").is_none());
+    assert_eq!(cli.ok(&["secrets", "ls"])["aliases"][0]["ref"], "env:HOME");
+
+    // The alias no longer points at the keyring: nothing to delete.
+    let again = cli.ok(&[
+        "secrets",
+        "set",
+        "GITHUB_PAT",
+        "--ref",
+        "env:PATH",
+        "--clear-keyring",
+    ]);
+    assert_eq!(again["cleared"], Value::Null);
 }
 
 #[test]

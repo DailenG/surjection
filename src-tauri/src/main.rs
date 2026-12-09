@@ -110,6 +110,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::secrets::secrets_overview,
             commands::secrets::check_secrets,
             commands::secrets::set_secret_reference,
+            commands::secrets::change_secret_reference,
             commands::secrets::set_secret_keyring_value,
             commands::secrets::clear_secret_keyring_value,
             commands::secrets::set_op_service_account,

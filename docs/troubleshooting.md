@@ -360,7 +360,8 @@ account**, or `surject secrets op-account my.1password.com`.
 
 That machine cannot resolve an alias (for example no 1Password CLI, or no
 keyring entry). `surject secrets check` shows the status per alias. Point
-the alias at something available there:
+the alias at something available there: **Change…** on its row in
+**Settings > Secrets** with **This machine only** ticked, or
 `surject secrets set ALIAS --ref ... --this-machine`. A server added from
 a Git repository or folder can also be blocked on one machine only; see
 [Sources and the scan](#sources-and-the-scan).
@@ -396,8 +397,10 @@ What to do, in this order:
 
 1. **Use an environment variable** where the client expands one: set the
    variable ([how](how-to/secrets.md#set-a-user-environment-variable)),
-   then `surject secrets set ALIAS --ref env:NAME`. For a remote header
-   this reaches every client in the table except Antigravity.
+   then point the alias at it: **Change… > Use environment variable** in
+   **Settings > Secrets**, or `surject secrets set ALIAS --ref env:NAME`.
+   For a remote header this reaches every client in the table except
+   Antigravity.
 2. **Use the server in a client that can** fetch the secret (above), or
    **turn the server off for this client**.
 3. **Export from your shell** (keyring and 1Password aliases): add

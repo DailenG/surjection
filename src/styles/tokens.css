@@ -18292,6 +18292,45 @@ button.settings-form-item:disabled {
   font-size: 0.8rem;
 }
 
+.settings-secrets-undefined li .ghost-button {
+  margin-left: 8px;
+}
+
+.settings-secrets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.secrets-alias-form {
+  display: grid;
+  gap: 10px;
+}
+
+.secrets-alias-form__current {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.secrets-alias-form__current code {
+  font-size: 0.76rem;
+  word-break: break-all;
+}
+
+.secrets-alias-form__kinds {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.secrets-alias-form__kinds legend {
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .secrets-checklist {
   display: grid;
   gap: 8px;

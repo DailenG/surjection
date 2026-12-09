@@ -477,3 +477,19 @@ pub fn keyring_parts(reference: &SecretRef) -> Result<(&str, &str), CoreError> {
         )),
     }
 }
+
+/// The keyring entry an alias change leaves unused on this machine:
+/// `alias`'s keyring reference in force in `before`, unless an alias of
+/// `after` (the catalog after the change) still points at it. Deleting it
+/// after the change commits, never before, keeps the value when the
+/// change fails.
+pub fn released_keyring(before: &Catalog, after: &Catalog, alias: &str) -> Option<SecretRef> {
+    let old = before.get(alias)?.parsed().ok()?;
+    if !matches!(old, SecretRef::Keyring { .. }) {
+        return None;
+    }
+    let still_used = after
+        .iter()
+        .any(|entry| entry.parsed().is_ok_and(|reference| reference == old));
+    (!still_used).then_some(old)
+}

@@ -869,7 +869,8 @@ surject server add --from https://github.com/acme/weather --pick weather --clien
   `${secret:ALIAS}` reference; a literal that looks like a secret in a
   committed config (or in a client-specific setting such as omp's `auth`)
   is replaced by a reference or left out, and its value is dropped. Set
-  the secrets afterwards (`surject secrets set ALIAS`).
+  the secrets afterwards (**Settings > Secrets > Add alias…**, or
+  `surject secrets set ALIAS`).
 - A registry package without a version is marked **Not pinned**: each start
   can run different code. A package from another registry runs from that
   registry (`--registry=...`, `--index-url=...`).
@@ -1168,7 +1169,9 @@ Read-Host -MaskInput | surject secrets set GITHUB_TOKEN --keyring
 
 `--this-machine` writes the reference to this machine only.
 `surject secrets clear ALIAS` deletes the keyring entry on this machine
-(the reference stays).
+(the reference stays). `--clear-keyring` on `secrets set` deletes the
+keyring entry the alias pointed at once the new reference is saved, and
+only when no alias points there any more.
 
 - `surject secrets ls`: aliases, this machine's reference and the servers
   using them.
@@ -1180,10 +1183,14 @@ Read-Host -MaskInput | surject secrets set GITHUB_TOKEN --keyring
   Surjection's own environment only.
 
 In the app: **Settings > Secrets** (providers, aliases with **Used by**,
-**Check all**, the Secrets checklist, **Map a 1Password Environment…**, the
-1Password account and service account token).
+**Add alias…** and **Change…** on each alias, **Check all**, the Secrets
+checklist, **Map a 1Password Environment…**, the 1Password account and
+service account token). **Change…** offers the same three places as the
+checklist plus **This machine only**, and moving off the keyring offers to
+delete the keyring value on this machine
+([Move an alias to another place](how-to/secrets.md#move-an-alias-to-another-place)).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="media/secrets-providers.dark.webp"><img src="media/secrets-providers.light.webp" alt="Settings, Secrets: the three providers marked Available, the 1Password service account and account, and the aliases with their references, one of them set as a Windows user variable with Remove user variable, the others with Set as user variable." width="1062" height="841"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="media/secrets-providers.dark.webp"><img src="media/secrets-providers.light.webp" alt="Settings, Secrets: the three providers marked Available, the 1Password service account and account, Add alias… next to Check all, the aliases with their references and Change… on each row (one of them set as a Windows user variable with Remove user variable, the others with Set as user variable), and LINEAR_API_KEY under Used but not defined with Add…." width="1062" height="858"></picture>
 
 **Secret delivery.** Each server has a delivery mode, set in its dialog
 under **More options > Secret delivery** (`[delivery] mode` in the server

@@ -121,6 +121,11 @@ struct SetArgs {
     /// Environment variable name for env delivery [default: the alias].
     #[arg(long)]
     env_name: Option<String>,
+    /// Then delete the OS keyring entry the alias pointed at on this machine
+    /// (as `clear` does), once no alias points there. It runs after the
+    /// change is saved, so a failed change keeps the value.
+    #[arg(long)]
+    clear_keyring: bool,
 }
 
 #[derive(Debug, Args)]
@@ -411,6 +416,11 @@ fn set(ctx: &Context, args: &SetArgs) -> Result<u8, CoreError> {
     };
 
     let store = ctx.open_store_for_change()?;
+    let before = if args.clear_keyring {
+        Some(Catalog::load(&store, machine_id(ctx)?.as_deref())?)
+    } else {
+        None
+    };
     if let Some(value) = &value {
         let (service, account) = keyring_parts(&reference)?;
         store_in_keyring(ctx, &store, service, account, value).map_err(|err| {
@@ -438,6 +448,11 @@ fn set(ctx: &Context, args: &SetArgs) -> Result<u8, CoreError> {
         instant_apply(tx, &ax, &Touched::All)
     })?;
     let report = committed.value;
+    // After the commit: a failed change never costs the keyring value.
+    let cleared = match &before {
+        Some(before) => release_keyring(ctx, &store, before, alias),
+        None => Ok(None),
+    };
     if ctx.json {
         print_json(&json!({
             "schema": JSON_SCHEMA,
@@ -448,6 +463,8 @@ fn set(ctx: &Context, args: &SetArgs) -> Result<u8, CoreError> {
                 SetScope::Machine => "machine",
             },
             "keyring": value.is_some(),
+            "cleared": cleared.as_ref().ok().and_then(Option::as_ref).map(ToString::to_string),
+            "clear_error": cleared.as_ref().err().map(CoreError::message),
             "commit": committed.commit.as_ref().map(ToString::to_string),
             "apply": report.as_ref().map(|r| report_json(r, committed.commit.as_ref())),
         }));
@@ -462,11 +479,35 @@ fn set(ctx: &Context, args: &SetArgs) -> Result<u8, CoreError> {
             "Set {alias} to {reference} (commit {}).",
             committed.commit.as_ref().map_or("none", |c| c.short())
         );
+        match &cleared {
+            Ok(Some(released)) => println!("Deleted the keyring entry {released}."),
+            Ok(None) => {}
+            Err(err) => eprintln!("warning[{}]: {}", err.code(), err.message()),
+        }
         if let Some(report) = &report {
             print_report(report, committed.commit.as_ref());
         }
     }
     Ok(report.as_ref().map_or(0, apply_exit_code))
+}
+
+/// Deletes the keyring entry `alias` stopped using since `before`
+/// (`--clear-keyring`); the reference when there was one.
+fn release_keyring(
+    ctx: &Context,
+    store: &Store<'_>,
+    before: &Catalog,
+    alias: &str,
+) -> Result<Option<SecretRef>, CoreError> {
+    let after = Catalog::load(store, machine_id(ctx)?.as_deref())?;
+    let Some(released) = catalog::released_keyring(before, &after, alias) else {
+        return Ok(None);
+    };
+    let (service, account) = keyring_parts(&released)?;
+    ctx.keyring()
+        .delete(service, account)
+        .map_err(|resolution| resolution.into_error(&format!("cannot clear {alias}")))?;
+    Ok(Some(released))
 }
 
 /// Stores `value` in the keyring and remembers it, so the store refuses

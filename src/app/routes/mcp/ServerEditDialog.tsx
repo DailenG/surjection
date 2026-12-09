@@ -21,7 +21,6 @@ import { RecommendedBadge, recommendedReasonId } from "@/app/components/Recommen
 import { ToolLogo } from "@/app/components/ToolLogo";
 import { errorMessage, t, type MessageKey } from "@/i18n/en";
 import {
-  BIN_NAME,
   type ClientChoice,
   type ClientInfo,
   type DeliveryKind,
@@ -723,7 +722,7 @@ export function KeyValueEditor({ kind, rows, aliases, onChange }: KeyValueEditor
             {kind === "env" ? t("mcp.dialog.kv.addEnv") : t("mcp.dialog.kv.addHeader")}
           </button>
         </div>
-        <p className="mcp-form-hint">{t("mcp.dialog.secretsHint", { command: `${BIN_NAME} secrets set <ALIAS>` })}</p>
+        <p className="mcp-form-hint">{t("mcp.dialog.secretsHint")}</p>
       </div>
     </div>
   );

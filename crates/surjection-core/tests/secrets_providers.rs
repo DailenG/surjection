@@ -521,6 +521,45 @@ fn setting_an_alias_keeps_comments_and_validates() {
     assert!(!Path::new(&fx.home.store_dir().join("machines")).exists());
 }
 
+/// The keyring entry a change releases (#56): only an old keyring
+/// reference, and only once no alias points there any more.
+#[test]
+fn a_change_releases_a_keyring_entry_no_alias_uses() {
+    let fx = Fx::new();
+    let store = fx.store();
+    let catalog = |text: &str| {
+        store
+            .transaction(Operation::new("test.edit", "secrets: catalog"), |tx| {
+                tx.write("secrets.toml", format!("schema = 1\n\n{text}"))
+            })
+            .unwrap();
+        Catalog::load(&store, None).unwrap()
+    };
+    const SHARED: &str = "keyring://surjection/SHARED";
+    let both = catalog(&format!(
+        "[secrets.A]\nref = \"{SHARED}\"\n\n[secrets.B]\nref = \"{SHARED}\"\n\n[secrets.C]\nref = \"env:C\"\n"
+    ));
+    let a_moved = catalog(&format!(
+        "[secrets.A]\nref = \"env:A\"\n\n[secrets.B]\nref = \"{SHARED}\"\n\n[secrets.C]\nref = \"env:D\"\n"
+    ));
+    assert_eq!(
+        catalog::released_keyring(&both, &a_moved, "A"),
+        None,
+        "B still uses it"
+    );
+    assert_eq!(
+        catalog::released_keyring(&both, &a_moved, "C"),
+        None,
+        "not a keyring reference"
+    );
+    assert_eq!(catalog::released_keyring(&both, &a_moved, "NOPE"), None);
+    let none = catalog("[secrets.A]\nref = \"env:A\"\n\n[secrets.B]\nref = \"env:B\"\n");
+    assert_eq!(
+        catalog::released_keyring(&a_moved, &none, "B"),
+        Some(SecretRef::parse(SHARED).unwrap())
+    );
+}
+
 #[test]
 fn op_env_uses_the_service_account_token_without_an_account() {
     use surjection_core::secrets::delivery::{OpIdentity, op_env};

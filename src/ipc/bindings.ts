@@ -172,6 +172,11 @@ export const commands = {
 	secretsOverview: (options?: InvokeOptions) => typedError<SecretsOverview, IpcError>(__TAURI_INVOKE("secrets_overview", undefined, options)),
 	checkSecrets: (aliases: string[], options?: InvokeOptions) => typedError<AliasCheck[], IpcError>(__TAURI_INVOKE("check_secrets", { aliases }, options)),
 	setSecretReference: (alias: string, reference: string, scope: SecretScope, envName: string | null, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("set_secret_reference", { alias, reference, scope, envName }, options)),
+	/**
+	 *  "Change…" (#56): a new reference, optionally deleting the keyring entry
+	 *  it replaces on this machine.
+	 */
+	changeSecretReference: (alias: string, reference: string, scope: SecretScope, clearKeyring: boolean, options?: InvokeOptions) => typedError<ReferenceChanged, IpcError>(__TAURI_INVOKE("change_secret_reference", { alias, reference, scope, clearKeyring }, options)),
 	/**  The one-way "set keyring value" input (SPEC 11.1 item 1). */
 	setSecretKeyringValue: (alias: string, value: string, scope: SecretScope, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("set_secret_keyring_value", { alias, value, scope }, options)),
 	clearSecretKeyringValue: (alias: string, options?: InvokeOptions) => typedError<boolean, IpcError>(__TAURI_INVOKE("clear_secret_keyring_value", { alias }, options)),
@@ -3123,6 +3128,19 @@ export type RefSourceDto =
 "store" | 
 /**  This machine's overlay. */
 "machine";
+
+/**
+ *  What "Change…" did (#56). Never a value. A keyring entry that could
+ *  not be deleted is a warning of `change`: the new reference is saved.
+ */
+export type ReferenceChanged = {
+	change: ChangeResult,
+	/**
+	 *  The keyring reference whose entry is gone from this machine now
+	 *  (`keyring://...`), with `clear_keyring`.
+	 */
+	keyringCleared: string | null,
+};
 
 export type RemoteEntry = {
 	name: string,
