@@ -531,6 +531,15 @@ impl<'a> Store<'a> {
         Ok(CommitId::from_oid(self.head_commit()?.id()))
     }
 
+    /// The commit the store in `home` is at, read without opening the
+    /// store (no identity read): `None` without a store or a commit. A
+    /// cache key (the app's Skills listings, #49): every store change is a
+    /// commit, from the app, the CLI or a pull.
+    pub fn head_of(home: &SurjectionHome) -> Option<CommitId> {
+        let repo = Repository::open(home.store_dir()).ok()?;
+        repo.refname_to_id("HEAD").ok().map(CommitId::from_oid)
+    }
+
     /// Absolute path of a store-relative path (`servers/github.toml`).
     pub fn path(&self, relative: &str) -> Result<PathBuf, CoreError> {
         check_relative(relative)?;

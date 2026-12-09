@@ -834,13 +834,27 @@ fn perf_skills() {
         id: project_ids[0].clone(),
     };
     let mut out = Vec::new();
+    // Computed each time (the listings forgotten before each run), then
+    // kept between runs (#49).
     time(&mut out, "list_skills (user)", || {
+        core.skills_cache.invalidate();
+        skills::list(core, &user).unwrap()
+    });
+    time(&mut out, "list_skills (user), kept", || {
         skills::list(core, &user).unwrap()
     });
     time(&mut out, "list_skills (project)", || {
+        core.skills_cache.invalidate();
+        skills::list(core, &in_project).unwrap()
+    });
+    time(&mut out, "list_skills (project), kept", || {
         skills::list(core, &in_project).unwrap()
     });
     time(&mut out, "list_skill_tool_dirs (user)", || {
+        core.skills_cache.invalidate();
+        skills::tool_dirs(core, &user).unwrap()
+    });
+    time(&mut out, "list_skill_tool_dirs (user), kept", || {
         skills::tool_dirs(core, &user).unwrap()
     });
     let mut next = SKILLS;
@@ -860,6 +874,19 @@ fn perf_skills() {
     time(&mut out, "unmanaged_summary (all scopes)", || {
         import::summary(core, Some(ImportScope::All), false).unwrap()
     });
+    time(
+        &mut out,
+        "focus on Skills (pending_plan + list_projects + list_skills + tool_dirs), listings not kept",
+        || {
+            core.skills_cache.invalidate();
+            (
+                apply::pending(core).unwrap(),
+                projects::list(core).unwrap(),
+                skills::list(core, &user).unwrap(),
+                skills::tool_dirs(core, &user).unwrap(),
+            )
+        },
+    );
     time(
         &mut out,
         "focus on Skills (pending_plan + list_projects + list_skills + tool_dirs)",

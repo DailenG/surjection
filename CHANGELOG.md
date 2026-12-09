@@ -21,6 +21,16 @@ command keeps working.
   started shows as found without a restart. A variable set only in
   Surjection's own session (for example in the terminal you ran it from)
   is marked: Claude Desktop's servers don't get it.
+- Switching back to the app on the Skills page is faster: the skill list
+  and the client skill folders are kept between window focuses and read
+  again only when something they show changed. That includes changes made
+  outside Surjection: a skill folder added, removed, relinked or edited in
+  a client's skill folder or `~/.agents/skills`, a change from `surject`
+  on the command line, or a project manifest edited by hand. At 300
+  skills, a focus on Skills went from about 1.3 s to 0.2 s of backend work
+  (#49; numbers in `docs/perf/2026-12-02-review.md`, fix 5). An edit to
+  the files in the store folder that nobody committed shows after
+  **Refresh**.
 
 ### Fixed
 

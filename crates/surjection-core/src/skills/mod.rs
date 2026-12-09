@@ -20,6 +20,7 @@ pub mod frontmatter;
 pub mod hash_cache;
 pub mod install;
 pub mod link;
+pub mod listing;
 #[cfg(test)]
 mod read_only_tests;
 #[cfg(test)]
