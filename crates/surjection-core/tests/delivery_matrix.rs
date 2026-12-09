@@ -594,13 +594,21 @@ fn codex_forwards_the_variable_a_renamed_env_source_launches_from() {
 fn claude_desktop_launches_env_sources_on_windows_only() {
     let fx = Fx::new();
     store(&fx);
-    fx.edit("explicit launch", |tx| {
+    fx.edit("explicit launch and a passed variable", |tx| {
         tx.write(
             "servers/hass-launch.toml",
             server_text(
                 "hass-launch",
                 "transport = \"stdio\"\ncommand = \"hass-mcp\"\n[env]\nHASS_TOKEN = \
                  \"${env:HASS_TOKEN}\"\n[delivery]\nmode = \"launch\"\n",
+            ),
+        )?;
+        tx.write(
+            "servers/home.toml",
+            server_text(
+                "home",
+                "transport = \"stdio\"\ncommand = \"notes-mcp\"\n[env]\nNOTES_ROOT = \
+                 \"${env:HOME}\"\n",
             ),
         )
     });
@@ -645,9 +653,12 @@ fn claude_desktop_launches_env_sources_on_windows_only() {
     }
     let err = one(Os::MacOs, "hass-launch").unwrap_err();
     assert_eq!(err.code(), ErrorCode::DeliveryUnavailable);
-    // Provider references launch on macOS too: exec reads them itself.
-    let out = one(Os::MacOs, "github").unwrap();
-    assert_eq!(out.delivery.unwrap().as_str(), "launch");
+    // Provider references launch on macOS too: exec reads them itself. So
+    // does a variable Claude Desktop passes on there (`HOME`).
+    for server in ["github", "home"] {
+        let out = one(Os::MacOs, server).unwrap();
+        assert_eq!(out.delivery.unwrap().as_str(), "launch", "{server}");
+    }
 }
 
 #[test]

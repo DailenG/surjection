@@ -117,7 +117,7 @@ const fn ported_caps(
         restart_required: false,
         tool_filter: None,
         windows_shell_shim: false,
-        fixed_launch_env: false,
+        fixed_launch_env: None,
         timeouts: &[],
         passthrough_allowlist: passthrough_of(id),
     }

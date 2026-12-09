@@ -87,7 +87,7 @@ const CAPS: Caps = Caps {
         deny: EXCLUDE_TOOLS,
     }),
     windows_shell_shim: false,
-    fixed_launch_env: false,
+    fixed_launch_env: None,
     timeouts: &[TimeoutField {
         key: "timeout",
         unit: TimeUnit::Milliseconds,

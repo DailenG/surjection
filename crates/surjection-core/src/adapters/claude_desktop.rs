@@ -48,7 +48,9 @@ const CAPS: Caps = Caps {
     restart_required: true,
     tool_filter: None,
     windows_shell_shim: true,
-    fixed_launch_env: true,
+    // The macOS list of the app's launch code (build 18.35363.2.0); on
+    // Windows `surject exec` reads user and system variables itself.
+    fixed_launch_env: Some(&["HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER"]),
     timeouts: &[],
     passthrough_allowlist: passthrough_of(ID),
 };

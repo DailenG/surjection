@@ -446,8 +446,9 @@ fn check_reads_persistent_variables_and_flags_session_only_ones() {
     assert_eq!(
         session.message.as_deref(),
         Some(
-            "FAKE_SESSION is set in this session only, not as a user or system variable, so \
-             servers Claude Desktop starts do not get it"
+            "FAKE_SESSION is set in this session only, not as a user or system variable; \
+             Claude Desktop passes its servers only a fixed set of system variables, so they \
+             may not get it"
         )
     );
     assert_eq!(check("FAKE_UNSET").status, SecretStatus::Missing);

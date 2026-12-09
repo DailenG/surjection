@@ -190,13 +190,25 @@ impl Policy<'_> {
         self.caps.env_ref == Some(EnvRefSyntax::CodexForward)
     }
 
-    /// Whether `surject exec`, started by this client, can read a variable
-    /// (an `env:` source): the client passes its whole environment on,
-    /// forwards the variable by name (Codex `env_vars`), or the target is
-    /// Windows, where exec reads the user or system variable itself (SPEC
-    /// 11.5). Not Claude Desktop on macOS (V2 CD-8).
-    pub fn launch_reads_env(&self) -> bool {
-        !self.caps.fixed_launch_env || self.forwards() || self.os == Os::Windows
+    /// Whether `surject exec`, started by this client, can read the
+    /// variable `name` (an `env:` source): the client passes its whole
+    /// environment on or forwards the variable by name (Codex `env_vars`),
+    /// the target is Windows, where exec reads the user or system variable
+    /// itself (SPEC 11.5), or `name` is one of the few variables the client
+    /// passes on. Not another variable for Claude Desktop on macOS (V2
+    /// CD-8).
+    pub fn launch_reads(&self, name: &str) -> bool {
+        match self.caps.fixed_launch_env {
+            None => true,
+            Some(_) if self.os == Os::Windows => true,
+            Some(passed) => passed.contains(&name),
+        }
+    }
+
+    /// Whether `surject exec`, started by this client, can read any
+    /// variable ([`Policy::launch_reads`] without a fixed list).
+    fn launch_reads_any(&self) -> bool {
+        self.caps.fixed_launch_env.is_none() || self.os == Os::Windows
     }
 
     /// Whether the client can get this value by running a command. Never
@@ -232,8 +244,11 @@ impl Policy<'_> {
             slot.transport == Transport::Stdio && slot.field == FieldSet::ENV && slot.whole;
         // An `env:` source reaches `surject exec` only where the client
         // passes the variable on (or exec reads it itself, on Windows).
-        let env_source = slot.sources.iter().any(|source| !source.is_provider());
-        let launch_ok = launch_shape && (!env_source || self.launch_reads_env());
+        let env_unread = slot
+            .sources
+            .iter()
+            .any(|source| !source.is_provider() && !self.launch_reads(source.variable()));
+        let launch_ok = launch_shape && !env_unread;
         let command_ok = self.command_ok(slot);
         let provider = slot.sources.iter().any(Source::is_provider);
         let field = field_name(slot.field);
@@ -259,7 +274,7 @@ impl Policy<'_> {
             DeliveryMode::Launch if launch_ok => Ok(Mode::Launch),
             DeliveryMode::Launch => unavailable(
                 "launch",
-                if launch_shape {
+                if launch_shape && env_unread {
                     "it starts servers with a fixed set of system variables only, and outside \
                      Windows `surject exec` cannot read the variable"
                 } else {
@@ -317,7 +332,7 @@ impl Policy<'_> {
     /// `no_secret_free_delivery` for `${env:NAME}` references in a field
     /// where the client takes no variable (SPEC 11.4 rule 1): `auto` never
     /// writes their values into a client file; only `inline` does. Claude
-    /// Desktop outside Windows takes none at all (V2 CD-8).
+    /// Desktop outside Windows passes servers only a few variables (V2 CD-8).
     fn env_blocked(&self, slot: &Slot<'_>) -> CoreError {
         let names: Vec<&str> = slot.sources.iter().map(Source::variable).collect();
         let fields = self.variable_fields(slot.transport);
@@ -329,7 +344,13 @@ impl Policy<'_> {
                 fields.join(", ")
             ));
         }
-        let fixed = !self.launch_reads_env();
+        let fixed = slot.transport == Transport::Stdio
+            && slot.field == FieldSet::ENV
+            && slot.whole
+            && slot
+                .sources
+                .iter()
+                .any(|source| !source.is_provider() && !self.launch_reads(source.variable()));
         if fixed {
             fixes.push(
                 "use an alias that points at the OS keyring or 1Password on this machine instead"
@@ -397,7 +418,7 @@ impl Policy<'_> {
             .iter()
             .filter_map(|&field| {
                 let name = field_name(field);
-                let launched = stdio && field == FieldSet::ENV && self.launch_reads_env();
+                let launched = stdio && field == FieldSet::ENV && self.launch_reads_any();
                 if self.env_syntax(field).is_some() || launched {
                     Some(format!("`{name}`"))
                 } else if self.forwards() && field == FieldSet::HEADERS {
