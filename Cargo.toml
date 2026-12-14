@@ -67,7 +67,7 @@ static_vcruntime = "3"
 # TypeScript types for the app's typed IPC (SPEC 4.3); pinned to the
 # release tauri-specta 2.0.0-rc.29 is built against. Core enables it only
 # behind its optional `specta` feature.
-specta = { version = "=2.0.0-rc.28", features = ["derive"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 tempfile = "3"
 # Unix write probes (SPEC 8.2 `read_only_target`): `access(2)` and the
 # effective user id, without `unsafe` in core. Already in the tree through
