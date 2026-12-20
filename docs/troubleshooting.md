@@ -195,7 +195,11 @@ more, and it checks the permissions again. Details:
 ### A server did not appear in the client
 
 - Claude Desktop loads servers only at launch: quit it fully (also from the
-  system tray or menu bar) and start it again.
+  system tray or menu bar) and start it again. The Microsoft Store build
+  reads its config from `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc`
+  once it has moved its data there (a fresh install starts there); the
+  Tools page shows which file Surjection writes. If the app moved its data
+  after your last apply, apply again.
 - Grok Build (formerly Cursor) lists project servers as disabled until you
   turn each on once in Grok Build (Customize > MCPs).
 - Claude Code, Codex and Gemini CLI ask before using project servers, or

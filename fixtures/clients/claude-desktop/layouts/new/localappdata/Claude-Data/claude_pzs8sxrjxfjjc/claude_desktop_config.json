@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "data-folder": {
+      "command": "data-folder-mcp"
+    }
+  },
+  "preferences": {}
+}

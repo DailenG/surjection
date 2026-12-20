@@ -43,6 +43,16 @@ command keeps working.
   only in a terminal. On macOS, Surjection blocks such a server for
   Claude Desktop and names the fixes instead of writing an entry that
   fails to start.
+- Claude Desktop from the Microsoft Store: a server Surjection added did
+  not start once the app keeps its settings in
+  `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc` instead of
+  `%APPDATA%\Claude` (a fresh install of build 18.57950 does, and older
+  installs can move there on update). Surjection now writes the config
+  file in that folder when it exists, and keeps using `%APPDATA%\Claude`
+  for the classic installer and for Store installs that have not moved
+  their data. When the app moves its data later, the next apply writes
+  the new file. The Tools page and `surject doctor --report` show the
+  file in use.
 
 ## [1.6.0] - 2026-12-09
 

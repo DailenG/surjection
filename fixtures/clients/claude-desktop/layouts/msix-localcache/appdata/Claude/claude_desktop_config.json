@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "roaming": {
+      "command": "roaming-mcp"
+    }
+  }
+}

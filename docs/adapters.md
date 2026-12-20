@@ -64,7 +64,7 @@ How to read it:
 | `omp` | oh-my-pi | A | all | json `mcpServers` | `${PI_CODING_AGENT_DIR:-~/${PI_CONFIG_DIR:-.omp}/agent}/mcp.json`; profiles: `~/${PI_CONFIG_DIR:-.omp}/profiles/<name>/agent/mcp.json` | `<P>/.omp/mcp.json` | none | stdio, http, sse | `enabled: false` | full entry with `enabled: false` | `${PI_CODING_AGENT_DIR:-~/${PI_CONFIG_DIR:-.omp}/agent}/skills`, `<P>/.omp/skills` |
 | `pi` | Pi | B | all | json `mcpServers` | `${PI_CODING_AGENT_DIR:-~/.pi/agent}/mcp.json` | `<P>/.pi/mcp.json` | none | stdio, http | `enabled: false` | `{ enabled: false }` entry | `${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`, `<P>/.pi/skills` |
 | `codex` | Codex | A | all | toml `mcp_servers` | `${CODEX_HOME:-~/.codex}/config.toml` | `<P>/.codex/config.toml` | none | stdio, http | `enabled: false` | `{ enabled: false }` entry | `${CODEX_HOME:-~/.codex}/skills`, `<P>/.agents/skills` |
-| `claude-desktop` | Claude Desktop | A | windows, macos | json `mcpServers` | `<AppData>/Claude/claude_desktop_config.json`; mirror: `%LOCALAPPDATA%/Packages/Claude_*/LocalCache/Roaming/Claude/claude_desktop_config.json` | none | none | stdio | none | none | none |
+| `claude-desktop` | Claude Desktop | A | windows, macos | json `mcpServers` | `<AppData>/Claude/claude_desktop_config.json` (computed, see notes); mirror: `%LOCALAPPDATA%/Packages/Claude_*/LocalCache/Roaming/Claude/claude_desktop_config.json`; mirror: `%LOCALAPPDATA%/Packages/AnthropicPBC.Claude_*/LocalCache/Roaming/Claude/claude_desktop_config.json` | none | none | stdio | none | none | none |
 | `copilot` | GitHub Copilot | B | all | json `mcpServers` | `${COPILOT_HOME:-~/.copilot}/mcp-config.json` | `<P>/.mcp.json` | none | stdio, http, sse | none | none | `${COPILOT_HOME:-~/.copilot}/skills`, `<P>/.github/skills` |
 | `cursor` | Grok Build | B | all | json `mcpServers` | `~/.cursor/mcp.json` | `<P>/.cursor/mcp.json` | none | stdio, http, sse | none | none | `~/.cursor/skills`, `<P>/.cursor/skills` |
 | `gemini` | Gemini CLI | C | all | json `mcpServers` | `~/.gemini/settings.json` | `<P>/.gemini/settings.json` | none | stdio, http, sse | none | listed in `mcp.excluded` | none |
@@ -113,7 +113,7 @@ fixed path; the table shows the default.
 | `continue` | `~/.continue/config.yaml`. While Continue still uses only `config.json`, the target is refused (`read_only_format`) instead of creating `config.yaml`, which would replace the JSON setup. |
 | `goose` | `$GOOSE_PATH_ROOT/config/config.yaml` when that variable is set, else `<AppData>/Block/goose/config/config.yaml` on Windows and `$XDG_CONFIG_HOME/goose/config.yaml` elsewhere. |
 | `omp` | The default profile is the listed file; named profiles are selected with `profiles = [...]` under `[omp]` in `store/clients.toml`. |
-| `claude-desktop` | The Microsoft Store (MSIX) build keeps a virtualized copy of the config; when it exists, both files are written and the apply reports `msix_dual_write`. |
+| `claude-desktop` | The file in the app's user data folder. Microsoft Store (MSIX) builds move that folder out of the package to `%LOCALAPPDATA%\Claude-Data\<package family, lowercased>` (`claude_pzs8sxrjxfjjc`; a fresh install of 18.57950.2.0 starts there): when that folder exists, only its `claude_desktop_config.json` is written, and `%APPDATA%\Claude` is left alone because the app no longer reads it. Otherwise (the classic installer, or a Store install whose data stayed in `%APPDATA%\Claude`) the `%APPDATA%` file is written, plus the virtualized copy in `Packages\Claude_*\LocalCache\Roaming\Claude` when it exists (`msix_dual_write`). The folder is checked on every apply, so a move the app makes on update is followed by the next apply. The Tools page and `surject doctor --report` show the file in use. Details: [CD-8](verify/claude-desktop.md). |
 
 ## Verification status
 
@@ -131,7 +131,7 @@ environment, the apply engine); the ids below are about real clients only.
 | `omp` | verified | V1, Windows and Arch Linux (WSL): OMP-1 to OMP-5, OMP-7 to OMP-9, OMP-11; V2: OMP-6, OMP-10 | OMP-9 unclear (omp's own `enabledServers` list, which Surjection never edits); macOS not checked |
 | `pi` | verified | V2, Windows: PI-1 to PI-12 | Linux and macOS not checked |
 | `codex` | verified | V1, Windows and Arch Linux (WSL): CX-1 to CX-8, CX-11; V2: CX-9, CX-10 | macOS not checked |
-| `claude-desktop` | verified (Windows) | V1 and V2, Windows: CD-1, CD-3 to CD-6 | CD-2 (MSIX copy), CD-7 (macOS) |
+| `claude-desktop` | verified (Windows) | V1 and V2, Windows: CD-1, CD-3 to CD-6; CD-8 on the Store build 18.57950.2.0, which reads `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json` (Surjection writes that file since the CD-8 fix; earlier versions wrote only `%APPDATA%\Claude`, which this build ignores) | CD-2 (MSIX `LocalCache\Roaming` copy), CD-7 (macOS), a Store install moving existing data on update |
 | `copilot` | verified | V2, Windows: COP-1 to COP-6, COP-8 to COP-11 | COP-7 (tool filter); Copilot CLI parts of COP-4, COP-5, COP-9 (blocked by an account policy) |
 | `cursor` | verified | V2, Windows: CUR-1 to CUR-10 | Linux and macOS not checked |
 | `gemini` | `[verify]` | none | GEM-1 to GEM-11 |
