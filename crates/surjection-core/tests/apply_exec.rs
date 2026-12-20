@@ -814,3 +814,77 @@ fn writing_claude_desktop_asks_for_a_restart() {
         "{again:#?}"
     );
 }
+
+/// CD-8: a Store build of Claude Desktop that moves its data to
+/// `%LOCALAPPDATA%\Claude-Data\<family>` after an apply (the move copies
+/// the old folder, config included) gets its servers in the new file on
+/// the next apply: the carried entry is adopted, a new one is created
+/// there, and the old `%APPDATA%` file the app no longer reads is left
+/// alone.
+#[cfg(windows)]
+#[test]
+fn claude_desktop_follows_the_store_builds_data_folder_move() {
+    let fx = Fx::new();
+    let package = fx
+        .th
+        .local_appdata()
+        .join("Packages")
+        .join("Claude_pzs8sxrjxfjjc");
+    std::fs::create_dir_all(&package).unwrap();
+    let roaming = fx
+        .th
+        .appdata()
+        .join("Claude")
+        .join("claude_desktop_config.json");
+    let moved = fx
+        .th
+        .local_appdata()
+        .join("Claude-Data")
+        .join("claude_pzs8sxrjxfjjc")
+        .join("claude_desktop_config.json");
+
+    fx.put_server(stdio("notes", &["claude-desktop"], &NOTES_ARGS));
+    let (report, _) = fx.apply();
+    assert!(
+        report
+            .targets
+            .iter()
+            .any(|t| t.file == roaming && t.written)
+    );
+    let before = fx.read(&roaming);
+    assert!(json_entry(&before, "notes").is_some(), "{before}");
+
+    // The app moves its data out of the package and copies the file along.
+    fx.write(&moved, &before);
+    let left = package
+        .join("LocalCache")
+        .join("Roaming")
+        .join("Claude")
+        .join(".user-data-left.claude_pzs8sxrjxfjjc");
+    fx.write(&left, "");
+
+    fx.put_server(stdio(
+        "tasks",
+        &["claude-desktop"],
+        &["-y", "@example/tasks-mcp"],
+    ));
+    let (report, _) = fx.apply();
+    assert_eq!(
+        result_entry(&report, &moved, "notes").action,
+        Action::Adopt,
+        "{report:#?}"
+    );
+    assert_eq!(
+        result_entry(&report, &moved, "tasks").action,
+        Action::Create,
+        "{report:#?}"
+    );
+    assert!(
+        report.targets.iter().all(|t| t.file != roaming),
+        "{report:#?}"
+    );
+    let after = fx.read(&moved);
+    assert!(json_entry(&after, "notes").is_some(), "{after}");
+    assert!(json_entry(&after, "tasks").is_some(), "{after}");
+    assert_eq!(fx.read(&roaming), before, "the old file is not written");
+}

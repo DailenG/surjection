@@ -53,8 +53,11 @@ pub struct McpSpec {
     /// Code variants and profiles selected in `clients.toml`). The first
     /// file stands for the client in the effective view.
     pub user_files: Option<UserFiles>,
-    /// Extra copies of the user file, each written too when it exists (the
-    /// Claude Desktop MSIX copy). Usually [`Location::Glob`].
+    /// Extra copies of the [`McpSpec::user`] file, each written too when it
+    /// exists and that file is the one in use (the Claude Desktop MSIX copy
+    /// of `%APPDATA%\Claude`, not written once [`McpSpec::user_files`]
+    /// picks the folder the Store build moved its data to). Usually
+    /// [`Location::Glob`].
     pub user_mirrors: &'static [Location],
     /// Named profiles, each with its own user file (omp), selected by
     /// `profiles` in `clients.toml`.
@@ -275,6 +278,10 @@ impl AdapterSpec {
         }
         if scope == Scope::User
             && let Some(file) = targets.first().map(|target| target.file.clone())
+            && mcp
+                .user
+                .iter()
+                .any(|location| location.resolve(env, None).as_ref() == Some(&file))
         {
             for mirror in mcp.user_mirrors {
                 for copy in mirror.expand(env, fs, None) {

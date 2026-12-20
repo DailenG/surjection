@@ -22,6 +22,8 @@ use surjection_core::model::server::{ServerFields, Transport};
 use surjection_core::{CoreError, ErrorCode, Fs, Os};
 use surjection_testkit::{RootedFs, TempHome};
 
+mod support;
+
 const CODE: &AdapterSpec = &claude_code::SPEC;
 const DESKTOP: &AdapterSpec = &claude_desktop::SPEC;
 const SERVERS: &[&str] = &["mcpServers"];
@@ -631,6 +633,168 @@ fn claude_desktop_targets_per_os() {
         .suppression_target(&env, &fs, &project, &NO_PREFS)
         .unwrap_err();
     assert_eq!(err.code(), ErrorCode::NotSupportedOnOs);
+}
+
+/// A temp home holding the Windows profile `layouts/<layout>` (see
+/// `fixtures/clients/claude-desktop/layouts/README.md`).
+fn layout(layout: &str) -> TempHome {
+    let home = TempHome::new();
+    support::copy_dir(
+        &fixtures()
+            .join("claude-desktop")
+            .join("layouts")
+            .join(layout),
+        home.root(),
+    );
+    home
+}
+
+/// The user files of Claude Desktop on Windows and their warning codes.
+fn desktop_files(home: &TempHome) -> Vec<(PathBuf, Vec<ErrorCode>)> {
+    DESKTOP
+        .mcp_targets(
+            &home.env(Os::Windows),
+            &home.fs(),
+            Scope::User,
+            None,
+            &NO_PREFS,
+        )
+        .unwrap()
+        .into_iter()
+        .map(|target| (target.file, codes(&target.warnings)))
+        .collect()
+}
+
+/// The Store build's data folder (`Claude-Data\<family>`) wins over
+/// `%APPDATA%\Claude` once it exists, and then no MSIX copy is written: the
+/// app reads only the moved folder (CD-8, build 18.57950.2.0 `index.pre.js`).
+#[test]
+fn claude_desktop_writes_the_data_folder_the_store_build_uses() {
+    const FILE: &str = "claude_desktop_config.json";
+    let package = |home: &TempHome| {
+        home.local_appdata()
+            .join("Packages")
+            .join("Claude_pzs8sxrjxfjjc")
+    };
+    let moved = |home: &TempHome| {
+        home.local_appdata()
+            .join("Claude-Data")
+            .join("claude_pzs8sxrjxfjjc")
+            .join(FILE)
+    };
+    let roaming = |home: &TempHome| home.appdata().join("Claude").join(FILE);
+
+    // Old layout only: data in %APPDATA%, an empty Claude-Data parent.
+    let home = layout("old");
+    assert_eq!(desktop_files(&home), [(roaming(&home), vec![])]);
+    assert_eq!(
+        claude_desktop::moved_config(&home.env(Os::Windows), &home.fs()),
+        None
+    );
+
+    // New layout only: the moved folder, nothing in %APPDATA%.
+    let home = layout("new");
+    assert_eq!(desktop_files(&home), [(moved(&home), vec![])]);
+    assert_eq!(
+        claude_desktop::moved_config(&home.env(Os::Windows), &home.fs()),
+        Some(moved(&home))
+    );
+    // The folder alone decides; its config file may not exist yet.
+    std::fs::remove_file(moved(&home)).unwrap();
+    assert_eq!(desktop_files(&home), [(moved(&home), vec![])]);
+
+    // Both present, with the package copy the move left behind: only the
+    // moved file.
+    let home = layout("both");
+    assert_eq!(desktop_files(&home), [(moved(&home), vec![])]);
+
+    // A `.user-data-back` marker in the package copy: the app treats the
+    // moved folder as occupied and stays on %APPDATA% and its MSIX copy.
+    let copy = package(&home)
+        .join("LocalCache")
+        .join("Roaming")
+        .join("Claude");
+    put(&copy.join(".user-data-back.claude_pzs8sxrjxfjjc"), "");
+    assert_eq!(
+        desktop_files(&home),
+        [
+            (roaming(&home), vec![]),
+            (copy.join(FILE), vec![ErrorCode::MsixDualWrite])
+        ]
+    );
+
+    // MSIX LocalCache copy, no move: both files, with the warning.
+    let home = layout("msix-localcache");
+    let copy = package(&home)
+        .join("LocalCache")
+        .join("Roaming")
+        .join("Claude")
+        .join(FILE);
+    assert_eq!(
+        desktop_files(&home),
+        [
+            (roaming(&home), vec![]),
+            (copy, vec![ErrorCode::MsixDualWrite])
+        ]
+    );
+
+    // The move lands while Surjection is not running: the next resolution
+    // follows it (the old layout, then the app makes its data folder).
+    let home = layout("old");
+    std::fs::create_dir_all(moved(&home).parent().unwrap()).unwrap();
+    assert_eq!(desktop_files(&home), [(moved(&home), vec![])]);
+
+    // A Windows that ignores the package's exclusion for Claude-Data keeps
+    // the folder in the package (`LocalCache\Local`); the app reads it there.
+    let home = layout("old");
+    let virtualized = package(&home)
+        .join("LocalCache")
+        .join("Local")
+        .join("Claude-Data")
+        .join("claude_pzs8sxrjxfjjc");
+    std::fs::create_dir_all(&virtualized).unwrap();
+    assert_eq!(desktop_files(&home), [(virtualized.join(FILE), vec![])]);
+
+    // The other package family the app knows as its own.
+    let home = TempHome::new();
+    std::fs::create_dir_all(
+        home.local_appdata()
+            .join("Packages")
+            .join("AnthropicPBC.Claude_fnn82j28hfe8t"),
+    )
+    .unwrap();
+    let data = home
+        .local_appdata()
+        .join("Claude-Data")
+        .join("anthropicpbc.claude_fnn82j28hfe8t");
+    std::fs::create_dir_all(&data).unwrap();
+    assert_eq!(desktop_files(&home), [(data.join(FILE), vec![])]);
+
+    // A folder named for no valid package family is not the app's.
+    let home = TempHome::new();
+    std::fs::create_dir_all(home.local_appdata().join("Packages").join("Claude_")).unwrap();
+    std::fs::create_dir_all(home.local_appdata().join("Claude-Data").join("claude_")).unwrap();
+    assert_eq!(desktop_files(&home), [(roaming(&home), vec![])]);
+
+    // macOS has no data folder move: Application Support, as before.
+    let home = layout("new");
+    let targets = DESKTOP
+        .mcp_targets(
+            &home.env(Os::MacOs),
+            &home.fs(),
+            Scope::User,
+            None,
+            &NO_PREFS,
+        )
+        .unwrap();
+    assert_eq!(
+        targets[0].file,
+        home.home()
+            .join("Library")
+            .join("Application Support")
+            .join("Claude")
+            .join(FILE)
+    );
 }
 
 #[test]

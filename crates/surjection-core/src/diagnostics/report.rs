@@ -18,6 +18,8 @@ use crate::env::Env;
 use crate::error::CoreError;
 use crate::fs::Fs;
 use crate::layering::projects::this_overlay;
+use crate::model::applied::Scope;
+use crate::model::clients::ClientPrefs;
 use crate::paths::SurjectionHome;
 use crate::remote::config::RemotesFile;
 use crate::scan::external::skillspector;
@@ -242,12 +244,14 @@ fn write_clients(out: &mut String, env: &Env, fs: &dyn Fs) -> std::fmt::Result {
     let mut others = 0;
     for spec in ADAPTERS {
         let detected = detect::detect(spec, env, fs, &NoRegistry).detected();
-        let file = spec.mcp.as_ref().and_then(|mcp| {
-            mcp.user
-                .iter()
-                .filter_map(|location| location.resolve(env, None))
-                .find(|path| fs.is_regular_file(path))
-        });
+        // The user file an apply writes (the file the installed Claude
+        // Desktop build reads, for one), without `clients.toml` choices.
+        let file = spec
+            .mcp_targets(env, fs, Scope::User, None, &ClientPrefs::default())
+            .ok()
+            .and_then(|targets| targets.into_iter().next())
+            .map(|target| target.file)
+            .filter(|path| fs.is_regular_file(path));
         if !detected && file.is_none() {
             others += 1;
             continue;

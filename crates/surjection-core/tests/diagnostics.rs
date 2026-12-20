@@ -311,6 +311,55 @@ fn the_report_has_every_section_and_no_absolute_path() {
     }
 }
 
+/// The Clients table names the file an apply writes: for a Store build of
+/// Claude Desktop that moved its data, the `Claude-Data` file, not the
+/// `%APPDATA%` one it no longer reads (CD-8).
+#[test]
+fn the_report_names_the_claude_desktop_file_in_use() {
+    let th = TempHome::new();
+    let env = th.env(Os::Windows);
+    let home = data_home(&th, &env);
+    let fs = th.fs();
+    let file = "claude_desktop_config.json";
+    for path in [
+        th.appdata().join("Claude").join(file),
+        th.local_appdata()
+            .join("Claude-Data")
+            .join("claude_pzs8sxrjxfjjc")
+            .join(file),
+    ] {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "{}\n").unwrap();
+    }
+    std::fs::create_dir_all(
+        th.local_appdata()
+            .join("Packages")
+            .join("Claude_pzs8sxrjxfjjc"),
+    )
+    .unwrap();
+
+    let text = report::build(
+        &env,
+        &fs,
+        &home,
+        &ReportOptions {
+            program: "surject-cli/0.0.0",
+            channel: None,
+            log_lines: 10,
+        },
+    );
+    // The package family id may be masked like any random-looking word.
+    let row = text
+        .lines()
+        .find(|line| line.starts_with("| claude-desktop |"))
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(
+        row.starts_with("| claude-desktop | yes | `%LOCALAPPDATA%/Claude-Data/")
+            && row.ends_with("/claude_desktop_config.json` |"),
+        "{row}"
+    );
+}
+
 #[test]
 fn queued_lines_are_written_when_the_logger_drops_or_flushes() {
     let th = TempHome::new();
