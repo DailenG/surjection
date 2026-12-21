@@ -17,6 +17,10 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # specta is one version across both workspaces (core's `specta`
+      # feature is built into the app) and moves only with tauri-specta in
+      # /src-tauri, by hand: this folder alone cannot see that pin (#77).
+      - dependency-name: "specta"
     commit-message:
       prefix: "deps(cargo)"
 

@@ -15,10 +15,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use sha2::{Digest, Sha256};
-use ureq::tls::{RootCerts, TlsConfig};
 
 use super::process::hex;
-use crate::catalog::http::proxy;
+use crate::catalog::http::{proxy, tls_config};
 use crate::env::Env;
 use crate::error::{CoreError, ErrorCode};
 
@@ -81,11 +80,7 @@ impl UreqDownload {
             .timeout_global(Some(Duration::from_secs(15 * 60)))
             .user_agent(format!("Surjection/{}", env!("CARGO_PKG_VERSION")))
             .proxy(proxy)
-            .tls_config(
-                TlsConfig::builder()
-                    .root_certs(RootCerts::PlatformVerifier)
-                    .build(),
-            )
+            .tls_config(tls_config())
             .build()
             .new_agent();
         Self { agent, problem }

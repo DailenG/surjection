@@ -37,9 +37,8 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use ureq::tls::{RootCerts, TlsConfig};
 
-use crate::catalog::http::proxy;
+use crate::catalog::http::{proxy, tls_config};
 use crate::diagnostics::log;
 use crate::env::Env;
 use crate::error::{CoreError, ErrorCode};
@@ -393,11 +392,7 @@ impl Client {
                 .max_redirects(0)
                 .user_agent(format!("Surjection/{}", env!("CARGO_PKG_VERSION")))
                 .proxy(proxy)
-                .tls_config(
-                    TlsConfig::builder()
-                        .root_certs(RootCerts::PlatformVerifier)
-                        .build(),
-                )
+                .tls_config(tls_config())
                 .build()
                 .new_agent()
         };
