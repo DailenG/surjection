@@ -16,6 +16,12 @@ import { MOCK_REMOTES, ok } from "@/test/mockTransport";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 const MESSAGE = t("settings.versioning.reminder.message", { remotes: "Agent-Loadout" });
+/**
+ * Local noon: the tests advance the clock under a minute, which must not cross a
+ * local midnight ("Dismiss for today" ends there), whatever the wall clock
+ * or time zone the run starts in.
+ */
+const NOON = new Date(2026, 5, 15, 12, 0, 0);
 
 function remote(ahead: number): RemoteEntry {
   return {
@@ -105,7 +111,7 @@ function toast() {
 
 describe("BackupReminder", () => {
   beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: NOON });
     sessionStorage.clear();
     localStorage.clear();
   });
@@ -164,8 +170,8 @@ describe("BackupReminder", () => {
     await waitOutDelay();
     expect(screen.queryByText(MESSAGE)).toBeNull();
 
-    // A day later, the next change reminds again.
-    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+    // Just past local midnight, the next change reminds again.
+    vi.setSystemTime(new Date(2026, 5, 16, 0, 0, 1));
     await change();
     await waitOutDelay();
     expect(screen.getByText(MESSAGE)).toBeInTheDocument();
