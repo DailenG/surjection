@@ -9,7 +9,7 @@
 //! `local-settings.toml`); with it off, or without the updater, nothing
 //! here touches the network.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use tauri::utils::config::BundleType;
 
@@ -71,6 +71,20 @@ fn failed(message: impl Into<String>) -> IpcError {
         code: ErrorCode::UpdateFailed,
         message: message.into(),
     }
+}
+
+/// TLS for the updater's requests (the feed and the download): rustls with
+/// aws-lc-rs, passed explicitly (never a process default; post-quantum key
+/// exchange preferred), and the platform's certificate verifier, as core's
+/// HTTP agents. reqwest takes it as is.
+fn updater_tls() -> Result<rustls::ClientConfig, rustls::Error> {
+    use rustls_platform_verifier::BuilderVerifierExt;
+
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    Ok(rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()?
+        .with_platform_verifier()?
+        .with_no_client_auth())
 }
 
 fn load_settings(core: &Core) -> Result<LocalSettings, CoreError> {
@@ -151,8 +165,11 @@ pub async fn check_for_update(
         let available = updates.available;
         let current = run_blocking(&state, move |core| status(core, available)).await?;
         ensure_may_check(current)?;
+        let tls = updater_tls().map_err(|err| failed(format!("updater TLS: {err}")))?;
         let updater = app
-            .updater()
+            .updater_builder()
+            .configure_client(move |client| client.tls_backend_preconfigured(tls.clone()))
+            .build()
             .map_err(|err| failed(format!("updater: {err}")))?;
         let checked = updater
             .check()
@@ -244,6 +261,22 @@ mod tests {
                 "{other:?}: deb, rpm, AUR, unbundled and macOS builds"
             );
         }
+    }
+
+    #[test]
+    fn the_updater_client_takes_the_aws_lc_tls_config() {
+        let tls = updater_tls().unwrap();
+        assert_eq!(
+            tls.crypto_provider().kx_groups[0].name(),
+            rustls::NamedGroup::X25519MLKEM768,
+            "post-quantum key exchange first"
+        );
+        // reqwest accepts only the rustls its own version links; another
+        // one is a runtime error at the first update check.
+        reqwest::ClientBuilder::new()
+            .tls_backend_preconfigured(tls)
+            .build()
+            .unwrap();
     }
 
     #[test]
