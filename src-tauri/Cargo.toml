@@ -42,9 +42,18 @@ url = "2"
 # Init manifest), opened from Rust.
 tauri-plugin-dialog = "2.8"
 # SPEC 16.4 (optional updater, named in 4.3): registered only when a release
-# config supplies `plugins.updater` (M23). rustls with ring; no zip/tar,
-# since the v2 updater artifacts are the NSIS installer and the AppImage.
-tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
+# config supplies `plugins.updater` (M23). No zip/tar, since the v2 updater
+# artifacts are the NSIS installer and the AppImage. Not its `rustls-tls`
+# feature: that builds ring and installs it as the process default; the
+# app hands reqwest its own rustls config (`commands::updates`) instead.
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["system-proxy"] }
+# The updater's TLS: reqwest's rustls support without a provider, a
+# ClientConfig on aws-lc-rs (passed explicitly, as core does for ureq) and
+# the platform's certificate verifier. The versions the updater and core
+# already use.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
+rustls-platform-verifier = "0.7"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 
 [lints.rust]

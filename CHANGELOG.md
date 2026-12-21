@@ -14,6 +14,16 @@ command keeps working.
 
 ## [Unreleased]
 
+### Changed
+
+- HTTPS connections (catalog searches, **Check this address**, the
+  SkillSpector scanner download and the app's update check) now offer
+  post-quantum key exchange (X25519MLKEM768) first, with classic X25519
+  and ECDHE as fallbacks for servers without it. TLS moved from the ring
+  crypto library to aws-lc-rs, since rustls deprecated ring's provider.
+  Building from source (including the AUR package) now compiles AWS-LC's
+  C code with the system C compiler; no new tools are needed.
+
 ## [1.7.0] - 2026-12-20
 
 ### Changed
