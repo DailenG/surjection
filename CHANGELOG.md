@@ -14,6 +14,8 @@ command keeps working.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-21
+
 ### Changed
 
 - HTTPS connections (catalog searches, **Check this address**, the
@@ -23,6 +25,16 @@ command keeps working.
   crypto library to aws-lc-rs, since rustls deprecated ring's provider.
   Building from source (including the AUR package) now compiles AWS-LC's
   C code with the system C compiler; no new tools are needed.
+
+### Fixed
+
+- Windows installer: started by a script or tool with its own path
+  unquoted and written with forward slashes (for example
+  `C:/Projects/Surjection_x64-setup.exe`), it read parts of that path as
+  options: a folder starting with `P` skipped the installer's pages, `NS`
+  left out the shortcuts, and `R` started the app at the end of a passive
+  or silent install. Options are now read only from the arguments. A
+  double-click was not affected.
 
 ## [1.7.0] - 2026-12-20
 
@@ -1202,7 +1214,8 @@ Tagged but never published: both release runs failed before publishing
 anything (0.1.1 at the Linux `.deb` check). The tags are protected, so the
 first published release is 0.1.2.
 
-[Unreleased]: https://github.com/DailenG/surjection/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/DailenG/surjection/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/DailenG/surjection/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/DailenG/surjection/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/DailenG/surjection/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/DailenG/surjection/compare/v1.4.0...v1.5.0

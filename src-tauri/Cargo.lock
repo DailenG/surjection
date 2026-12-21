@@ -3736,7 +3736,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "surjection-app"
-version = "1.7.0"
+version = "1.7.1"
 dependencies = [
  "notify",
  "reqwest",
@@ -3758,7 +3758,7 @@ dependencies = [
 
 [[package]]
 name = "surjection-core"
-version = "1.7.0"
+version = "1.7.1"
 dependencies = [
  "dirs 6.0.0",
  "flate2",
@@ -3793,7 +3793,7 @@ dependencies = [
 
 [[package]]
 name = "surjection-testkit"
-version = "1.7.0"
+version = "1.7.1"
 dependencies = [
  "flate2",
  "serde",
