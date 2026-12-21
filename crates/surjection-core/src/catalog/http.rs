@@ -1,6 +1,6 @@
 //! HTTP for catalogs (#26): `GET` only, behind [`Http`] so tests use a
-//! local stub or recorded fixtures. [`UreqHttp`] is `ureq` with rustls and
-//! the platform's certificate verifier (no OpenSSL, SPEC 4), gzip, a
+//! local stub or recorded fixtures. [`UreqHttp`] is `ureq` with rustls on
+//! ring and the platform's certificate verifier (no OpenSSL, SPEC 4), gzip, a
 //! connect and an overall timeout, a body cap, and proxies from the
 //! injected [`Env`] (never the process environment): `HTTPS_PROXY` (then
 //! `ALL_PROXY`) for `https://`, `HTTP_PROXY` (then `ALL_PROXY`) for a
@@ -9,6 +9,7 @@
 //! request is `https://`: a redirect to plain http is refused before it
 //! is sent; a loopback `http://` registry is not redirected at all.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ureq::tls::{RootCerts, TlsConfig};
@@ -69,6 +70,26 @@ impl std::fmt::Debug for UreqHttp {
     }
 }
 
+/// TLS for every agent: rustls with ring, named here because ureq 3.6 made
+/// aws-lc-rs (a C library) its default provider, and the platform's
+/// certificate verifier.
+///
+/// rustls 0.23.48 deprecated ring's provider: it has no post-quantum key
+/// exchange. Kept for now: these agents fetch public data (catalogs,
+/// address checks, scanner releases checked against their SHA-256), and the
+/// app's updater (reqwest) uses ring too, so the app ships one provider and
+/// no aws-lc build.
+#[expect(
+    deprecated,
+    reason = "ring until the app's updater moves off it too; see above"
+)]
+pub(crate) fn tls_config() -> TlsConfig {
+    TlsConfig::builder()
+        .root_certs(RootCerts::PlatformVerifier)
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build()
+}
+
 /// The first of `names` set (non-empty) in `env`, with its name.
 fn var(env: &Env, names: &[&'static str]) -> Option<(&'static str, String)> {
     names.iter().find_map(|name| {
@@ -125,11 +146,7 @@ impl UreqHttp {
                 .max_redirects(redirects)
                 .user_agent(format!("Surjection/{}", env!("CARGO_PKG_VERSION")))
                 .proxy(proxy)
-                .tls_config(
-                    TlsConfig::builder()
-                        .root_certs(RootCerts::PlatformVerifier)
-                        .build(),
-                )
+                .tls_config(tls_config())
                 .build()
                 .new_agent()
         };

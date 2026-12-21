@@ -30,6 +30,8 @@ toml.workspace = true
 toml_edit.workspace = true
 # Catalogs (#26): MCP registry requests, behind `catalog::http::Http`.
 ureq.workspace = true
+# ureq's TLS crypto provider (ring), set in `catalog::http::tls_config`.
+rustls.workspace = true
 # Source keys of git URLs (#24).
 url.workspace = true
 # Archive folder remotes, restores, and the private uv's `.zip` (M52).
