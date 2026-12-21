@@ -575,10 +575,10 @@ export function mockAdoptResult(scan: UnmanagedSkills, choices: SkillAdoptChoice
 }
 
 /** A scan the gates read: the built-in scan, or an external one that ran (`scanned`). */
-type GateScan = { verdict: ScanVerdict } | null;
+type GateScan = { verdict: ScanVerdict } | null | undefined;
 
 /** What a review or an update check asks of the install, save or update that follows it. */
-type MockGate = { trust: SourceTrustInfo | null; movedTrust: SourceTrustInfo | null; scans: GateScan[] };
+type MockGate = { trust?: SourceTrustInfo | null; movedTrust?: SourceTrustInfo | null; scans: GateScan[] };
 
 /** An external scan as the gate sees it: only a scan that ran can block (M47). */
 function externalGateScan(result: ExternalScanResult): GateScan {
@@ -856,9 +856,9 @@ export function createMockTransport(options: MockTransportOptions = {}): MockTra
     discardSkillReview: async () => ok(null),
     listSources: async () => ok([]),
     checkSourceTrust: async () => ok(MOCK_TRUST_ASK),
-    revokeSource: async () => ok(MOCK_CHANGE.commit),
-    blockSource: async () => ok(MOCK_CHANGE.commit),
-    blockSourceUrl: async () => ok(MOCK_CHANGE.commit),
+    revokeSource: async () => ok(MOCK_CHANGE.commit ?? null),
+    blockSource: async () => ok(MOCK_CHANGE.commit ?? null),
+    blockSourceUrl: async () => ok(MOCK_CHANGE.commit ?? null),
     reviewMcpGitSource: async () => ok(MOCK_MCP_REVIEW),
     reviewMcpLocalSource: async () =>
       ok({ ...MOCK_MCP_REVIEW, source: { kind: "local", url: null, folder: "~/code/weather", path: null, gitRef: null, commit: null, catalog: null, version: null } }),
@@ -907,7 +907,7 @@ export function createMockTransport(options: MockTransportOptions = {}): MockTra
     replaceSkilldockWrapper: async () => ok(MOCK_CHANGE),
     setProjectSkill: async () => ok(MOCK_SKILL_CHANGE),
     removeSkill: async () => ok(MOCK_SKILL_CHANGE),
-    setSkillTags: async () => ok(MOCK_CHANGE.commit),
+    setSkillTags: async () => ok(MOCK_CHANGE.commit ?? null),
     checkSkillUpdates: async () => ok([]),
     skillUpdateDiff: async (_id, file) => ok({ path: file, before: "", after: "", binary: false }),
     updateSkill: async (id, _latest, allowDangerous, trust, movedTrust) =>

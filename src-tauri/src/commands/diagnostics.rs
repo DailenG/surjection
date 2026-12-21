@@ -69,7 +69,6 @@ fn channel() -> String {
 /// view may refuse `navigator.clipboard` once the report has arrived) and
 /// returns it, so the window can show it when copying failed.
 #[tauri::command]
-#[specta::specta]
 pub async fn copy_diagnostic_report(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<DiagnosticCopy> {

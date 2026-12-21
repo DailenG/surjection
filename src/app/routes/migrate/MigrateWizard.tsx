@@ -69,7 +69,7 @@ function migratedCounts(report: MigrationReport) {
 }
 
 /** An item's detail; with an error code, the message with the raw detail in parentheses. Paths never show `%EXTERNAL%`. */
-function itemDetail(code: ErrorCode | null, detail: string): string {
+function itemDetail(code: ErrorCode | null | undefined, detail: string): string {
   const text = formatPlaceholderPathsIn(detail);
   if (!code) {
     return text;

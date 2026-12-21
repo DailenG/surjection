@@ -1002,13 +1002,11 @@ pub fn restore(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remotes_overview(state: tauri::State<'_, AppState>) -> CmdResult<RemotesOverview> {
     blocking(&state, "remotes_overview", overview).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn dismiss_backup_remote_offer(state: tauri::State<'_, AppState>) -> CmdResult<()> {
     blocking(&state, "dismiss_backup_remote_offer", dismiss_offer).await
 }
@@ -1016,7 +1014,6 @@ pub async fn dismiss_backup_remote_offer(state: tauri::State<'_, AppState>) -> C
 /// The OS folder dialog (run from Rust; the path stays in the backend).
 /// `None` when cancelled.
 #[tauri::command]
-#[specta::specta]
 pub async fn pick_remote_folder(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1048,7 +1045,6 @@ pub async fn pick_remote_folder(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_folder_remote(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -1067,7 +1063,6 @@ pub async fn add_folder_remote(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_git_remote(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -1083,7 +1078,6 @@ pub async fn add_git_remote(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_remote(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -1093,7 +1087,6 @@ pub async fn remove_remote(
 
 /// The one-way token input of an `auth = token` remote.
 #[tauri::command]
-#[specta::specta]
 pub async fn set_remote_token(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -1106,7 +1099,6 @@ pub async fn set_remote_token(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn clear_remote_token(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -1118,7 +1110,6 @@ pub async fn clear_remote_token(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn push_remotes(
     state: tauri::State<'_, AppState>,
     name: Option<String>,
@@ -1130,7 +1121,6 @@ pub async fn push_remotes(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn unpushed_changes(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -1142,7 +1132,6 @@ pub async fn unpushed_changes(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn pull_remotes(
     state: tauri::State<'_, AppState>,
     name: Option<String>,
@@ -1154,7 +1143,6 @@ pub async fn pull_remotes(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_restore_machines(
     state: tauri::State<'_, AppState>,
     source: RestoreSource,
@@ -1167,7 +1155,6 @@ pub async fn list_restore_machines(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn restore_from_remote(
     state: tauri::State<'_, AppState>,
     source: RestoreSource,

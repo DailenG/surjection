@@ -266,7 +266,7 @@ export function AddServerDialog({
     const next = { ...server.draft, clients: { allDetected: false, clients: await defaultsFor(server.draft.transport) } };
     // The review now holds this paste's values; an earlier one's can go.
     const previous = pasteToken.current;
-    pasteToken.current = server.token;
+    pasteToken.current = server.token ?? null;
     if (detectToken.current === server.token) {
       detectToken.current = null;
     }

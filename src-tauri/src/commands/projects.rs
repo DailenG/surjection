@@ -638,7 +638,6 @@ pub fn apply_project(core: &Core, id: &str) -> CmdResult<ChangeResult> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_projects(state: tauri::State<'_, AppState>) -> CmdResult<Vec<ProjectRow>> {
     blocking(&state, "list_projects", list).await
 }
@@ -647,7 +646,6 @@ pub async fn list_projects(state: tauri::State<'_, AppState>) -> CmdResult<Vec<P
 /// validated and kept here; the frontend gets a token and the placeholder
 /// path.
 #[tauri::command]
-#[specta::specta]
 pub async fn pick_project_folder(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -676,7 +674,6 @@ pub async fn pick_project_folder(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_project(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -689,7 +686,6 @@ pub async fn add_project(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn init_project(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -707,7 +703,6 @@ pub async fn init_project(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn review_project(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -716,7 +711,6 @@ pub async fn review_project(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn trust_project(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -726,7 +720,6 @@ pub async fn trust_project(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_project(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -737,7 +730,6 @@ pub async fn remove_project(
 /// Open: the known project's folder in the file manager. The folder comes
 /// from this machine's overlay, never from the frontend.
 #[tauri::command]
-#[specta::specta]
 pub async fn reveal_project_folder(state: tauri::State<'_, AppState>, id: String) -> CmdResult<()> {
     blocking(&state, "reveal_project_folder", move |core| {
         let store = core.open_store()?;
@@ -748,7 +740,6 @@ pub async fn reveal_project_folder(state: tauri::State<'_, AppState>, id: String
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn apply_project_files(
     state: tauri::State<'_, AppState>,
     id: String,

@@ -5,7 +5,7 @@ import { errorMessage, t, type MessageKey } from "@/i18n/en";
 import type { FolderModeDto, GitAuthDto, IpcError, RemoteKindDto, RemoteStatusDto, SyncTool } from "@/ipc/bindings";
 
 /** A push or pull failure's text, from its error code. */
-export const failureOf = (error: IpcError | null) => (error ? errorMessage(error.code) : t("app.error.unknown"));
+export const failureOf = (error: IpcError | null | undefined) => (error ? errorMessage(error.code) : t("app.error.unknown"));
 
 /** The remote name rule the backend enforces, checked before sending. */
 export const REMOTE_NAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;
@@ -64,7 +64,7 @@ export function remoteStatus(status: RemoteStatusDto): StatusPart[] {
       },
     ];
   }
-  if (status.ahead === null) {
+  if (status.ahead == null) {
     return [{ text: t("settings.versioning.status.notPushed"), tone: "tone-neutral" }];
   }
   const behind = status.behind ?? 0;

@@ -28,12 +28,12 @@ import { failureText } from "./labels";
 
 /** The verdict a status carries: its cached result, or the last background run's outcome. */
 function shownResult(status: SkillExternalScanStatus): ExternalScanResult | null {
-  return status.state === "scanned" || status.state === "not_scanned" ? status.result : null;
+  return status.state === "scanned" || status.state === "not_scanned" ? (status.result ?? null) : null;
 }
 
 /** The card summary's SkillSpector badge: waiting, scanning (with the checks done), or the verdict. */
 export function SkillScanBadge({ status }: { status: SkillExternalScanStatus }) {
-  const progress = useScanProgress(status.state === "scanning" ? status.runId : null);
+  const progress = useScanProgress(status.state === "scanning" ? (status.runId ?? null) : null);
   if (status.state === "queued") {
     return <span className="status-badge tone-neutral">{t("external.card.queuedBadge")}</span>;
   }
@@ -92,12 +92,12 @@ export function SkillExternalScanPanel({ skill, status, onOpen }: SkillExternalS
   const { commands } = useTransport();
   const { notify } = useNotifications();
   const scanner = useScannerStatus();
-  const progress = useScanProgress(status?.state === "scanning" ? status.runId : null);
+  const progress = useScanProgress(status?.state === "scanning" ? (status.runId ?? null) : null);
   if (scannerPhase(scanner) !== "on" || !skill.hasContent) {
     return null;
   }
   // In the queue or scanning: the run to cancel.
-  const activeRun = status?.state === "queued" || status?.state === "scanning" ? status.runId : null;
+  const activeRun = status?.state === "queued" || status?.state === "scanning" ? (status.runId ?? null) : null;
   const busy = activeRun !== null;
   // One button that turns from Scan now into Cancel scan and back, so the focus stays on it.
   const action = !status

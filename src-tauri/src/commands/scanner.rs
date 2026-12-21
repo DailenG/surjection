@@ -1322,7 +1322,6 @@ impl BackgroundScanEvent {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn scanner_status(state: tauri::State<'_, AppState>) -> CmdResult<ExternalScannerStatus> {
     let uv_files = state.scanner.uv_files();
     let status = blocking(&state, "scanner_status", move |core| {
@@ -1339,7 +1338,6 @@ pub async fn scanner_status(state: tauri::State<'_, AppState>) -> CmdResult<Exte
 /// `cancel_external_scan(null)` stops it (`canceled`). Does not turn the
 /// scanner on. `locked` while a Prepare or Set up runs.
 #[tauri::command]
-#[specta::specta]
 pub async fn prepare_scanner(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1371,7 +1369,6 @@ pub async fn prepare_scanner(
 /// runs; `cancel_external_scan(null)` stops it (`canceled`), also before it
 /// starts. Does not turn the scanner on.
 #[tauri::command]
-#[specta::specta]
 pub async fn setup_scanner(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1401,7 +1398,6 @@ pub async fn setup_scanner(
 /// SkillSpector's environment and Python. `locked` while a Prepare or Set
 /// up runs. Leaves the switch as is.
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_private_uv(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<ExternalScannerStatus> {
@@ -1437,7 +1433,6 @@ pub(crate) fn turned_off(state: &AppState) {
 /// Turns the scanner on or off; off cancels every external scan (not a
 /// Prepare) and drops the external reports of open reviews.
 #[tauri::command]
-#[specta::specta]
 pub async fn set_scanner_enabled(
     state: tauri::State<'_, AppState>,
     enabled: bool,
@@ -1469,7 +1464,6 @@ fn progress_to(events: &dyn ScanEvents, run_id: &str) -> impl FnMut(Step) {
 /// `run_id` names the run for `cancel_external_scan` and its
 /// `ExternalScanProgress` events.
 #[tauri::command]
-#[specta::specta]
 pub async fn external_scan_review(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1508,7 +1502,6 @@ pub async fn external_scan_review(
 /// is on: shown at once with its date and "Scan again". Starts nothing;
 /// `null` when nothing is remembered.
 #[tauri::command]
-#[specta::specta]
 pub async fn cached_external_scan_review(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -1536,7 +1529,6 @@ pub async fn cached_external_scan_review(
 /// leaves an older one. `latest` is the checked commit; when the source
 /// moved on since, `update_skill` answers `entry_changed`. Always runs.
 #[tauri::command]
-#[specta::specta]
 pub async fn external_scan_update(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1580,7 +1572,6 @@ pub async fn external_scan_update(
 /// Unless `rescan`, a result remembered for exactly this content answers
 /// without a run (`cached`).
 #[tauri::command]
-#[specta::specta]
 pub async fn external_scan_skill(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1616,7 +1607,6 @@ pub async fn external_scan_skill(
 /// queued or scanning in the background, scanned (with the remembered
 /// result of its current content), or not scanned. Starts nothing.
 #[tauri::command]
-#[specta::specta]
 pub async fn external_scan_statuses(
     state: tauri::State<'_, AppState>,
     ids: Vec<String>,
@@ -1632,7 +1622,6 @@ pub async fn external_scan_statuses(
 /// "Scan now"); its run id, also when it was already queued or running.
 /// `scanner_unavailable` while SkillSpector is off.
 #[tauri::command]
-#[specta::specta]
 pub async fn queue_external_scan(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1665,7 +1654,6 @@ pub(crate) fn require_queueable(core: &Core, id: &str) -> CmdResult<()> {
 /// Remembers the install review's choice on this machine without
 /// installing (`install_reviewed_skill` also remembers it).
 #[tauri::command]
-#[specta::specta]
 pub async fn set_scanner_install_choice(
     state: tauri::State<'_, AppState>,
     choice: ExternalScanMode,
@@ -1679,7 +1667,6 @@ pub async fn set_scanner_install_choice(
 /// Cancels the external scan `run_id`; `null` cancels every running scan
 /// and a running Prepare or Set up (the next one, when none runs yet).
 #[tauri::command]
-#[specta::specta]
 pub async fn cancel_external_scan(
     state: tauri::State<'_, AppState>,
     run_id: Option<String>,

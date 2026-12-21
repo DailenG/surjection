@@ -376,7 +376,6 @@ pub fn replace_wrapper(core: &Core, client: &str, name: &str) -> CmdResult<Chang
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn plan_skilldock_migration(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<MigrationReport> {
@@ -384,7 +383,6 @@ pub async fn plan_skilldock_migration(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn apply_skilldock_migration(
     state: tauri::State<'_, AppState>,
     choices: Vec<MigrationSecretChoice>,
@@ -396,7 +394,6 @@ pub async fn apply_skilldock_migration(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn replace_skilldock_wrapper(
     state: tauri::State<'_, AppState>,
     client: String,
@@ -505,7 +502,6 @@ fn notice_of(report: &legacy::Report) -> LegacyMigrationNotice {
 /// The notice of the automatic migration at this start; later calls
 /// answer `None`.
 #[tauri::command]
-#[specta::specta]
 pub fn legacy_migration_notice(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<Option<LegacyMigrationNotice>> {

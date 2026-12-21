@@ -31,9 +31,10 @@ notify = "8"
 serde = { version = "1", features = ["derive"] }
 # JSON-escaped forms of masked values in previews; tauri.conf.json in tests.
 serde_json = "1"
-# Pinned together: tauri-specta 2.0.0-rc.29 is built against specta rc.28.
-specta = { version = "=2.0.0-rc.28", features = ["derive"] }
-specta-typescript = "0.0.15"
+# Pinned together: tauri-specta 2.0.0-rc.30 is built against specta rc.29
+# and specta-typescript 0.0.16.
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "0.0.16"
 tauri = { version = "2.13", features = [] }
 # Catalog links (#26): only http(s) addresses without credentials are
 # opened. The version Tauri already pulls in.
@@ -54,7 +55,7 @@ tauri-plugin-updater = { version = "2.14", default-features = false, features = 
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
 rustls-platform-verifier = "0.7"
-tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 
 [lints.rust]
 unsafe_code = "forbid"

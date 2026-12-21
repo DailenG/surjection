@@ -691,7 +691,7 @@ export const SkillCard = memo(function SkillCard(props: SkillCardProps) {
       {dialog === "external" ? (
         <SkillExternalScanDialog
           skill={skill}
-          cached={props.externalScan?.state === "scanned" ? props.externalScan.result : null}
+          cached={props.externalScan?.state === "scanned" ? (props.externalScan.result ?? null) : null}
           onClose={() => setDialog(null)}
         />
       ) : null}

@@ -432,7 +432,7 @@ function existingEntries(draft: ServerDraft): AnalyzedInput["existing"] {
   return IMPORT_CANDIDATES.flatMap((candidate) =>
     candidate.variants
       .filter(({ draft: known }) =>
-        known !== null &&
+        known != null &&
         ((draft.url !== null && known.url === draft.url) ||
           (draft.command !== null && known.command === draft.command && known.args.join(" ") === draft.args.join(" "))),
       )

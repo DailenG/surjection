@@ -115,14 +115,14 @@ export function ipcErrorText(error: IpcError): string {
 }
 
 /** Git missing for a Git catalog (#29): a neutral notice with a troubleshooting link, not a red error. */
-function gitMissingLine(error: IpcError | null): StatusLine | null {
+function gitMissingLine(error: IpcError | null | undefined): StatusLine | null {
   return error && isGitNotFound(error)
     ? { tone: "neutral", text: t("catalog.status.gitMissing"), help: "git_missing" }
     : null;
 }
 
-function isTimeout(error: IpcError | null): boolean {
-  return error !== null && /timed? ?out|timeout/i.test(error.message);
+function isTimeout(error: IpcError | null | undefined): boolean {
+  return error != null && /timed? ?out|timeout/i.test(error.message);
 }
 
 /** The webview's own online state (its `online`/`offline` events), as TanStack Query tracks it. */
@@ -137,7 +137,7 @@ export type StatusLine = { tone: "neutral" | "positive" | "warning" | "danger"; 
 export function statusLine(title: string, results: CatalogResults): StatusLine {
   const count = results.entries.length;
   const found = count === 1 ? t("catalog.results.one") : t("catalog.results.many", { count });
-  const age = results.ageSecs === null ? null : formatAge(results.ageSecs);
+  const age = results.ageSecs == null ? null : formatAge(results.ageSecs);
   switch (results.status) {
     case "fresh":
       return { tone: "positive", text: found };
@@ -206,7 +206,7 @@ export function failureLine(title: string, failure: unknown): StatusLine {
 
 /** How the full entry was answered, when it is not a fresh or in-date one. */
 export function detailStatus(title: string, detail: CatalogEntryDetail): StatusLine | null {
-  const age = detail.ageSecs === null ? t("catalog.age.unknown") : formatAge(detail.ageSecs);
+  const age = detail.ageSecs == null ? t("catalog.age.unknown") : formatAge(detail.ageSecs);
   switch (detail.status) {
     case "stale":
       return {

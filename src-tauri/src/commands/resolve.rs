@@ -215,7 +215,6 @@ pub fn run(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resolver_detail(
     state: tauri::State<'_, AppState>,
     entry: EntryRef,
@@ -224,7 +223,6 @@ pub async fn resolver_detail(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resolve_entry(
     state: tauri::State<'_, AppState>,
     entry: EntryRef,

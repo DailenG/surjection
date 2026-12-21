@@ -100,7 +100,7 @@ export function emptyDraft(transport: TransportKind = "stdio", clients: string[]
 }
 
 /** A trimmed text field, or null when blank. */
-export function optional(value: string | null): string | null {
+export function optional(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed ? trimmed : null;
 }

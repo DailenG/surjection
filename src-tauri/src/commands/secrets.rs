@@ -854,19 +854,16 @@ pub fn op_account(core: &Core, account: Option<&str>) -> CmdResult<ChangeResult>
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn secret_providers(state: tauri::State<'_, AppState>) -> CmdResult<Vec<ProviderEntry>> {
     blocking(&state, "secret_providers", |core| Ok(provider_list(core))).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn secrets_overview(state: tauri::State<'_, AppState>) -> CmdResult<SecretsOverview> {
     blocking(&state, "secrets_overview", overview).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_secrets(
     state: tauri::State<'_, AppState>,
     aliases: Vec<String>,
@@ -875,7 +872,6 @@ pub async fn check_secrets(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_secret_reference(
     state: tauri::State<'_, AppState>,
     alias: String,
@@ -892,7 +888,6 @@ pub async fn set_secret_reference(
 /// "Change…" (#56): a new reference, optionally deleting the keyring entry
 /// it replaces on this machine.
 #[tauri::command]
-#[specta::specta]
 pub async fn change_secret_reference(
     state: tauri::State<'_, AppState>,
     alias: String,
@@ -908,7 +903,6 @@ pub async fn change_secret_reference(
 
 /// The one-way "set keyring value" input (SPEC 11.1 item 1).
 #[tauri::command]
-#[specta::specta]
 pub async fn set_secret_keyring_value(
     state: tauri::State<'_, AppState>,
     alias: String,
@@ -922,7 +916,6 @@ pub async fn set_secret_keyring_value(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn clear_secret_keyring_value(
     state: tauri::State<'_, AppState>,
     alias: String,
@@ -934,7 +927,6 @@ pub async fn clear_secret_keyring_value(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_op_service_account(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -946,13 +938,11 @@ pub async fn set_op_service_account(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn clear_op_service_account(state: tauri::State<'_, AppState>) -> CmdResult<bool> {
     blocking(&state, "clear_op_service_account", clear_service_account).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_op_environment(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -964,7 +954,6 @@ pub async fn list_op_environment(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn map_op_environment(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -978,7 +967,6 @@ pub async fn map_op_environment(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_op_account(
     state: tauri::State<'_, AppState>,
     account: Option<String>,
@@ -991,7 +979,6 @@ pub async fn set_op_account(
 
 /// "Set as user variable…" (#58). The value, when given, goes one way.
 #[tauri::command]
-#[specta::specta]
 pub async fn set_secret_user_variable(
     state: tauri::State<'_, AppState>,
     alias: String,
@@ -1015,7 +1002,6 @@ pub async fn set_secret_user_variable(
 
 /// "Remove user variable" (#58).
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_secret_user_variable(
     state: tauri::State<'_, AppState>,
     alias: String,

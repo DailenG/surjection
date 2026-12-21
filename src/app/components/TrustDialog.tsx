@@ -173,7 +173,7 @@ export type TrustAnswer = { trust: TrustGrantArg | null; movedTrust: TrustGrantA
  * The sources a review or update check asks about: the requested one, and
  * where its host redirected it when that is another source (M39).
  */
-export type TrustSources = { trust: SourceTrustInfo | null; movedTrust?: SourceTrustInfo | null };
+export type TrustSources = { trust?: SourceTrustInfo | null; movedTrust?: SourceTrustInfo | null };
 
 export function useTrustPrompt(): {
   /**

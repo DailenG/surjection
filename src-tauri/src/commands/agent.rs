@@ -192,13 +192,11 @@ pub fn refresh(core: &Core) -> CmdResult<Option<AgentSkillNotice>> {
 static REFRESHED: AtomicBool = AtomicBool::new(false);
 
 #[tauri::command]
-#[specta::specta]
 pub async fn agent_skill_status(state: tauri::State<'_, AppState>) -> CmdResult<AgentSkillStatus> {
     blocking(&state, "agent_skill_status", status).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_agent_skill_client(
     state: tauri::State<'_, AppState>,
     client: String,
@@ -211,20 +209,17 @@ pub async fn set_agent_skill_client(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_agent_skill(state: tauri::State<'_, AppState>) -> CmdResult<SkillChange> {
     blocking(&state, "remove_agent_skill", remove).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn reset_agent_skill(state: tauri::State<'_, AppState>) -> CmdResult<SkillChange> {
     blocking(&state, "reset_agent_skill", reset).await
 }
 
 /// Runs the startup refresh once per app start; later calls answer `None`.
 #[tauri::command]
-#[specta::specta]
 pub async fn refresh_agent_skill(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<Option<AgentSkillNotice>> {
@@ -240,7 +235,6 @@ pub async fn refresh_agent_skill(
 /// Opens the folder of the bundled skill: the app's resource folder, or
 /// (in a build without it) a copy in the data directory's cache.
 #[tauri::command]
-#[specta::specta]
 pub async fn reveal_agent_skill(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,

@@ -281,7 +281,7 @@ export function SecuritySection() {
       queryClient.setQueryData(setupDownloadKey, null);
       queryClient.setQueryData(setupFailureKey, null);
       return runInSlot(queryClient, events, () => commands.setupScanner(), (progress) => {
-        if (progress.received !== null && progress.total !== null) {
+        if (progress.received != null && progress.total != null) {
           queryClient.setQueryData<DownloadProgress>(setupDownloadKey, { received: progress.received, total: progress.total });
         } else {
           // uv is in place: its own lines follow, under the indeterminate bar.

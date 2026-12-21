@@ -907,7 +907,6 @@ pub fn restore_checkout(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn review_mcp_git_source(
     state: tauri::State<'_, AppState>,
     url: String,
@@ -926,7 +925,6 @@ pub async fn review_mcp_git_source(
 /// Reads the folder picked under `token` (`pick_skill_source` with
 /// `kind: "folder"`).
 #[tauri::command]
-#[specta::specta]
 pub async fn review_mcp_local_source(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -945,7 +943,6 @@ pub async fn review_mcp_local_source(
 /// `scan_blocked`, `already_exists`, ...) the review is kept for a retry,
 /// unless it was discarded meanwhile; on success it is spent.
 #[tauri::command]
-#[specta::specta]
 pub async fn save_mcp_source_drafts(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -983,7 +980,6 @@ pub async fn save_mcp_source_drafts(
 
 /// Drops a review and its temporary clone (the dialog closed).
 #[tauri::command]
-#[specta::specta]
 pub async fn discard_mcp_source_review(token: String) -> CmdResult<()> {
     logged("discard_mcp_source_review", async move {
         discard(&token);
@@ -993,7 +989,6 @@ pub async fn discard_mcp_source_review(token: String) -> CmdResult<()> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_mcp_source_update(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1005,7 +1000,6 @@ pub async fn check_mcp_source_update(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_mcp_source_server(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1030,7 +1024,6 @@ pub async fn update_mcp_source_server(
 /// Fetches and scans what this machine's checkout of `id` should hold;
 /// `null` when it is up to date. Discard with `discard_mcp_source_review`.
 #[tauri::command]
-#[specta::specta]
 pub async fn review_mcp_checkout(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1048,7 +1041,6 @@ pub async fn review_mcp_checkout(
 /// Puts the reviewed checkout in place, behind the trust answers and the
 /// scan gate; the review is spent either way (review again to retry).
 #[tauri::command]
-#[specta::specta]
 pub async fn restore_mcp_checkout(
     state: tauri::State<'_, AppState>,
     token: String,

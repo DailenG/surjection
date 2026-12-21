@@ -190,7 +190,7 @@ export function EntryDetail({ catalog, entry: listed, online, turningOn, onTurnO
           <code>{entry.id}</code>
         </Fact>
         {publisher ? <Fact label={t("catalog.fact.publisher")}>{publisher}</Fact> : null}
-        {entry.installs === null ? null : (
+        {entry.installs == null ? null : (
           <Fact label={t("catalog.fact.installs")}>{entry.installs.toLocaleString("en-US")}</Fact>
         )}
         {entry.version ? <Fact label={t("catalog.fact.version")}><code>{entry.version}</code></Fact> : null}
