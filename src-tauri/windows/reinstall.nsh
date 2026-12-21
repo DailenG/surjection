@@ -1,4 +1,4 @@
-; Surjection: tauri-bundler's includes/pages/reinstall.nsh (@tauri-apps/cli 2.13.0),
+; Surjection: tauri-bundler's includes/pages/reinstall.nsh (@tauri-apps/cli 2.13.1),
 ; Apache-2.0 OR MIT, Copyright (c) 2017 - Present Tauri Apps Contributors,
 ; included by windows/installer.nsi instead of the bundler's copy. One change
 ; (SPEC 16.1): the first visit of an upgrade preselects the second option,
@@ -253,7 +253,7 @@ Function PageLeaveReinstall
       ReadRegStr $UninstallCommand HKLM "$WixUninstallKey" "UninstallString"
       ExecWait '$UninstallCommand' $UninstallExitCode
     ${Else}
-      ReadRegStr $PreviousInstallDir SHCTX "${MANUPRODUCTKEY}" ""
+      Call GetPreviousInstallLocation
       ReadRegStr $UninstallCommand SHCTX "${UNINSTKEY}" "UninstallString"
       ${IfThen} $UpdateMode = 1 ${|} StrCpy $UninstallCommand "$UninstallCommand /UPDATE" ${|} ; append /UPDATE
       ${IfThen} $PassiveMode = 1 ${|} StrCpy $UninstallCommand "$UninstallCommand /P" ${|} ; append /P

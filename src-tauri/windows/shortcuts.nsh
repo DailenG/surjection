@@ -1,4 +1,4 @@
-; Surjection: tauri-bundler's includes/shortcuts.nsh (@tauri-apps/cli 2.13.0),
+; Surjection: tauri-bundler's includes/shortcuts.nsh (@tauri-apps/cli 2.13.1),
 ; Apache-2.0 OR MIT, Copyright (c) 2017 - Present Tauri Apps Contributors,
 ; included by windows/installer.nsi instead of the bundler's copy. One change:
 ; the Start menu shortcut logs "Start menu shortcut created" instead of NSIS's

@@ -1,4 +1,4 @@
-; Derived from the NSIS template of tauri-bundler 2.11.0, the bundler of @tauri-apps/cli 2.13.0
+; Derived from the NSIS template of tauri-bundler 2.11.1, the bundler of @tauri-apps/cli 2.13.1
 ; (crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi, https://github.com/tauri-apps/tauri),
 ; Apache-2.0 OR MIT, Copyright 2017 Cargo-Bundle developers,
 ; Copyright (c) 2017 - Present Tauri Apps Contributors.
@@ -122,6 +122,9 @@ ${StrLoc}
 ;
 ; Keep above the includes below, they use plugin commands
 !addplugindir "${ADDITIONALPLUGINSPATH}"
+
+; Command line arguments without the executable path
+Var InstallerArgs
 
 ; Command line flags, set to 1 when the flag was passed to the installer
 Var PassiveMode    ; /P
@@ -338,17 +341,18 @@ LangString choowHowToInstall 0 ""
 {{/each}}
 
 Function .onInit
-  ${GetOptions} $CMDLINE "/P" $PassiveMode
+  ${GetParameters} $InstallerArgs
+  ${GetOptions} $InstallerArgs "/P" $PassiveMode
   ${IfNot} ${Errors}
     StrCpy $PassiveMode 1
   ${EndIf}
 
-  ${GetOptions} $CMDLINE "/NS" $NoShortcutMode
+  ${GetOptions} $InstallerArgs "/NS" $NoShortcutMode
   ${IfNot} ${Errors}
     StrCpy $NoShortcutMode 1
   ${EndIf}
 
-  ${GetOptions} $CMDLINE "/UPDATE" $UpdateMode
+  ${GetOptions} $InstallerArgs "/UPDATE" $UpdateMode
   ${IfNot} ${Errors}
     StrCpy $UpdateMode 1
   ${EndIf}
@@ -456,7 +460,9 @@ Section Install
   ; Create file associations
   {{#each file_associations as |association| ~}}
     {{#each association.ext as |ext| ~}}
-       !insertmacro APP_ASSOCIATE "{{ext}}" "{{or association.name ext}}" "{{association-description association.description ext}}" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0" "Open with ${PRODUCTNAME}" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
+      {{#with (association-description association.description ext) as |description| ~}}
+         !insertmacro APP_ASSOCIATE "{{ext}}" "{{or association.name ext}}" "{{description}}" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0" "Open with ${PRODUCTNAME}" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
+      {{/with}}
     {{/each}}
   {{/each}}
 
@@ -542,9 +548,10 @@ Function .onInstSuccess
   ; GUI installer has a toggle for the user to (re)start the app
   ${If} $PassiveMode = 1
   ${OrIf} ${Silent}
-    ${GetOptions} $CMDLINE "/R" $LaunchArgs
+    ${GetParameters} $InstallerArgs
+    ${GetOptions} $InstallerArgs "/R" $LaunchArgs
     ${IfNot} ${Errors}
-      ${GetOptions} $CMDLINE "/ARGS" $LaunchArgs
+      ${GetOptions} $InstallerArgs "/ARGS" $LaunchArgs
       nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" "$LaunchArgs"
     ${EndIf}
   ${EndIf}
@@ -559,19 +566,20 @@ Function un.onInit
 
   !insertmacro MUI_UNGETLANGUAGE
 
-  ${GetOptions} $CMDLINE "/P" $PassiveMode
+  ${un.GetParameters} $InstallerArgs
+  ${GetOptions} $InstallerArgs "/P" $PassiveMode
   ${IfNot} ${Errors}
     StrCpy $PassiveMode 1
   ${EndIf}
 
-  ${GetOptions} $CMDLINE "/UPDATE" $UpdateMode
+  ${GetOptions} $InstallerArgs "/UPDATE" $UpdateMode
   ${IfNot} ${Errors}
     StrCpy $UpdateMode 1
   ${EndIf}
 
   ; Delete app data without user interaction (e.g. in silent or passive mode),
   ; also pre-checks the `Delete app data` check box in interactive mode
-  ${GetOptions} $CMDLINE "/DELETEAPPDATA" $DeleteAppDataCheckboxState
+  ${GetOptions} $InstallerArgs "/DELETEAPPDATA" $DeleteAppDataCheckboxState
   ${IfNot} ${Errors}
     StrCpy $DeleteAppDataCheckboxState 1
   ${EndIf}
@@ -725,9 +733,17 @@ Function RestorePreviousInstallLocation
     Return
   ${EndIf}
 
-  ReadRegStr $PreviousInstallDir SHCTX "${MANUPRODUCTKEY}" ""
+  Call GetPreviousInstallLocation
   StrCmp $PreviousInstallDir "" +2 0
     StrCpy $INSTDIR $PreviousInstallDir
+FunctionEnd
+
+Function GetPreviousInstallLocation
+  ; The registered uninstaller path does not depend on the publisher, which may
+  ; have changed since the previous installation. Strip its surrounding quotes.
+  ReadRegStr $PreviousInstallDir SHCTX "${UNINSTKEY}" "UninstallString"
+  StrCpy $PreviousInstallDir $PreviousInstallDir -1 1
+  ${GetParent} $PreviousInstallDir $PreviousInstallDir
 FunctionEnd
 
 Function Skip
