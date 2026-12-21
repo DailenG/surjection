@@ -78,7 +78,7 @@ SOFTWARE.
 
 ## Tauri
 
-- Origin: `tauri-bundler` 2.11.0 (https://github.com/tauri-apps/tauri), the bundler of `@tauri-apps/cli` 2.13.0
+- Origin: `tauri-bundler` 2.11.1 (https://github.com/tauri-apps/tauri), the bundler of `@tauri-apps/cli` 2.13.1
 - License: Apache-2.0 OR MIT (used here under MIT)
 - Copyright 2017 Cargo-Bundle developers; Copyright (c) 2017 - Present Tauri Apps Contributors
 

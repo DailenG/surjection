@@ -1,5 +1,5 @@
 ; Surjection's English installer strings (SPEC 16.1), used through
-; bundle.windows.nsis.customLanguageFiles: Tauri 2.13.0's English.nsh with the
+; bundle.windows.nsis.customLanguageFiles: Tauri 2.13.1's English.nsh with the
 ; upgrade page reworded. An upgrade over an older version is routine, and the
 ; Surjection data folder %LOCALAPPDATA%\Surjection is kept by either choice
 ; (windows/reinstall.nsh preselects "Upgrade in place" for upgrades).
