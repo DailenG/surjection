@@ -11,7 +11,9 @@
 ;   and windows/shortcuts.nsh (copies of the bundler's pages/reinstall.nsh and
 ;   shortcuts.nsh with Surjection's changes) instead of the bundler's own;
 ; - the macro-only includes come before the installer hooks, whose functions use
-;   IsShortcutTarget and UnpinShortcut.
+;   IsShortcutTarget and UnpinShortcut;
+; - GetPreviousInstallLocation falls back to the folder saved under
+;   ${MANUPRODUCTKEY} when there is no uninstall key (after a plain uninstall).
 ; The page's English text comes from windows/English.nsh (customLanguageFiles).
 ; Re-copy this file, pages/reinstall.nsh, shortcuts.nsh and languages/English.nsh
 ; from the tauri-bundler release that @tauri-apps/cli uses when upgrading it.
@@ -744,6 +746,11 @@ Function GetPreviousInstallLocation
   ReadRegStr $PreviousInstallDir SHCTX "${UNINSTKEY}" "UninstallString"
   StrCpy $PreviousInstallDir $PreviousInstallDir -1 1
   ${GetParent} $PreviousInstallDir $PreviousInstallDir
+  ; Surjection: after a plain uninstall the uninstall key is gone but the folder
+  ; saved under ${MANUPRODUCTKEY} is kept, so a later install still offers it.
+  ${If} $PreviousInstallDir == ""
+    ReadRegStr $PreviousInstallDir SHCTX "${MANUPRODUCTKEY}" ""
+  ${EndIf}
 FunctionEnd
 
 Function Skip
