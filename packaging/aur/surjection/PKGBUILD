@@ -43,7 +43,7 @@ source=(
   "$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
   'surjection.desktop'
 )
-sha256sums=('SKIP'
+sha256sums=('643881c8932ad6f4924cfe80356d2916c1b2877dafe2966f98008b6d749204d1'
             '319054033ab7b0485cb190eaeb12e99bc6b469cde1313ca7fb1dc376f3953c3c')
 
 prepare() {
