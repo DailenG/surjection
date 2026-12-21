@@ -66,7 +66,7 @@ const NOT_SCANNED_KEYS: Record<ExternalNotScanned, MessageKey> = {
 };
 
 /** "Not scanned (timed out)." for a reason, or the generic failure. */
-export function notScannedText(reason: ExternalNotScanned | null): string {
+export function notScannedText(reason: ExternalNotScanned | null | undefined): string {
   return t("external.notScanned", { reason: t(NOT_SCANNED_KEYS[reason ?? "failed"]) });
 }
 

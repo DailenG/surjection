@@ -642,7 +642,6 @@ pub fn set_clients(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_project_servers(
     state: tauri::State<'_, AppState>,
     project_id: String,
@@ -654,7 +653,6 @@ pub async fn list_project_servers(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_project_server(
     state: tauri::State<'_, AppState>,
     project_id: String,
@@ -668,7 +666,6 @@ pub async fn get_project_server(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn save_project_server(
     state: tauri::State<'_, AppState>,
     project_id: String,
@@ -683,7 +680,6 @@ pub async fn save_project_server(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_project_server(
     state: tauri::State<'_, AppState>,
     project_id: String,
@@ -698,7 +694,6 @@ pub async fn remove_project_server(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_project_server_clients(
     state: tauri::State<'_, AppState>,
     project_id: String,

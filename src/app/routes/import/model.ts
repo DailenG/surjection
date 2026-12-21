@@ -66,7 +66,7 @@ export const IMPORT_SCAN_KEY = ["scan_import", "all"] as const;
 /** Names for client and project ids, and what the review needs to know about a client. */
 export type ImportNames = {
   client: (id: string) => string;
-  project: (id: string | null) => ProjectRow | undefined;
+  project: (id: string | null | undefined) => ProjectRow | undefined;
   /** The client has a private project target (`ToolInfo.privateProjectTarget`). */
   privateTarget: (client: string) => boolean;
 };

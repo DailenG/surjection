@@ -124,9 +124,9 @@ export function ResolverDialog({ entry, clientName, onClose }: ResolverDialogPro
       {data ? (
         <>
           <div className="resolver-columns">
-            <Column title={t("resolver.column.lastWritten")} text={data.lastWritten} empty={lastWrittenEmpty} />
-            <Column title={t("resolver.column.current")} text={data.current} empty={t("resolver.column.deleted")} />
-            <Column title={t("resolver.column.desired")} text={data.desired} empty={t("resolver.column.notDesired")} />
+            <Column title={t("resolver.column.lastWritten")} text={data.lastWritten ?? null} empty={lastWrittenEmpty} />
+            <Column title={t("resolver.column.current")} text={data.current ?? null} empty={t("resolver.column.deleted")} />
+            <Column title={t("resolver.column.desired")} text={data.desired ?? null} empty={t("resolver.column.notDesired")} />
           </div>
           {data.problem ? (
             <p className="resolver-dialog__note" role="alert">

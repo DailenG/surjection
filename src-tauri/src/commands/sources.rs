@@ -407,13 +407,11 @@ pub fn block_url(core: &Core, url: &str, scope: SourceScope) -> CmdResult<Option
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_sources(state: tauri::State<'_, AppState>) -> CmdResult<Vec<SourceRecordInfo>> {
     blocking(&state, "list_sources", list).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_source_trust(
     state: tauri::State<'_, AppState>,
     url: String,
@@ -422,7 +420,6 @@ pub async fn check_source_trust(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn revoke_source(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -431,7 +428,6 @@ pub async fn revoke_source(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn block_source(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -440,7 +436,6 @@ pub async fn block_source(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn block_source_url(
     state: tauri::State<'_, AppState>,
     url: String,

@@ -33,7 +33,7 @@ export function pastedStateOf(result: ConvertedServer, server: number): PastedSt
   }
   return {
     name: result.name,
-    token: result.token,
+    token: result.token ?? null,
     server,
     secrets: result.secrets,
     aliases: result.secrets.map((secret) => secret.alias),
@@ -83,7 +83,7 @@ export function renameAlias(draft: ServerDraft, field: string, occurrence: numbe
     });
   };
   if (field === "url") {
-    return { ...draft, url: draft.url === null ? null : swap(draft.url) };
+    return { ...draft, url: draft.url == null ? null : swap(draft.url) };
   }
   const arg = /^args\[(\d+)\]$/.exec(field);
   if (arg) {

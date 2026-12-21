@@ -1621,7 +1621,6 @@ pub fn run_agents_cli(core: &Core, action: AgentsCliAction, name: &str) -> CmdRe
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_skills(
     state: tauri::State<'_, AppState>,
     scope: SkillScope,
@@ -1630,7 +1629,6 @@ pub async fn list_skills(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_skill_tool_dirs(
     state: tauri::State<'_, AppState>,
     scope: SkillScope,
@@ -1645,7 +1643,6 @@ pub async fn list_skill_tool_dirs(
 /// the user cancels. The path is validated and kept here; the frontend
 /// gets a token and the placeholder path.
 #[tauri::command]
-#[specta::specta]
 pub async fn pick_skill_source(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -1687,7 +1684,6 @@ pub async fn pick_skill_source(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn install_local_skill(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -1705,7 +1701,6 @@ pub async fn install_local_skill(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn install_git_skill(
     state: tauri::State<'_, AppState>,
     url: String,
@@ -1724,7 +1719,6 @@ pub async fn install_git_skill(
 /// Fetches and scans a git source for the install review; nothing goes
 /// into the store. The review stays in the app under its token.
 #[tauri::command]
-#[specta::specta]
 pub async fn review_git_skill(
     state: tauri::State<'_, AppState>,
     url: String,
@@ -1757,7 +1751,6 @@ pub(super) fn remember_review(
 /// Reads and scans the folder or archive picked under `token` (from
 /// `pick_skill_source`) for the install review.
 #[tauri::command]
-#[specta::specta]
 pub async fn review_local_skill(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -1785,7 +1778,6 @@ pub async fn review_local_skill(
 /// review carried no report, queues a background scan of the installed
 /// copy (`backgroundScan`). The choice is remembered on this machine.
 #[tauri::command]
-#[specta::specta]
 #[allow(clippy::too_many_arguments)]
 pub async fn install_reviewed_skill(
     app: tauri::AppHandle,
@@ -1908,7 +1900,6 @@ pub(crate) fn sweep_review_clones(core: &Core) {
 
 /// Drops a review and its temporary clone (the dialog closed).
 #[tauri::command]
-#[specta::specta]
 pub async fn discard_skill_review(
     state: tauri::State<'_, AppState>,
     token: String,
@@ -1921,7 +1912,6 @@ pub async fn discard_skill_review(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_skill_clients(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1936,7 +1926,6 @@ pub async fn set_skill_clients(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_project_skill(
     state: tauri::State<'_, AppState>,
     project: String,
@@ -1951,13 +1940,11 @@ pub async fn set_project_skill(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_skill(state: tauri::State<'_, AppState>, id: String) -> CmdResult<SkillChange> {
     blocking(&state, "remove_skill", move |core| remove(core, &id)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_skill_tags(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1970,7 +1957,6 @@ pub async fn set_skill_tags(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_skill_updates(
     state: tauri::State<'_, AppState>,
     ids: Vec<String>,
@@ -1982,7 +1968,6 @@ pub async fn check_skill_updates(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn skill_update_diff(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1995,7 +1980,6 @@ pub async fn skill_update_diff(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_skill(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -2033,7 +2017,6 @@ pub async fn update_skill(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_skill_method(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -2046,7 +2029,6 @@ pub async fn set_skill_method(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_skill_files(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -2055,7 +2037,6 @@ pub async fn list_skill_files(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn read_skill_file(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -2069,7 +2050,6 @@ pub async fn read_skill_file(
 
 /// Opens the store folder of skill `id`.
 #[tauri::command]
-#[specta::specta]
 pub async fn reveal_skill_folder(state: tauri::State<'_, AppState>, id: String) -> CmdResult<()> {
     blocking(&state, "reveal_skill_folder", move |core| {
         let dir = skill_folder(core, &id).map_err(|err| scrubbed(&core.env, &err, None))?;
@@ -2080,7 +2060,6 @@ pub async fn reveal_skill_folder(state: tauri::State<'_, AppState>, id: String) 
 
 /// Opens `client`'s skill folder in `scope`.
 #[tauri::command]
-#[specta::specta]
 pub async fn reveal_skill_tool_folder(
     state: tauri::State<'_, AppState>,
     client: String,
@@ -2094,7 +2073,6 @@ pub async fn reveal_skill_tool_folder(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn import_tool_skill(
     state: tauri::State<'_, AppState>,
     client: String,
@@ -2110,7 +2088,6 @@ pub async fn import_tool_skill(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn trash_tool_skill(
     state: tauri::State<'_, AppState>,
     client: String,
@@ -2124,7 +2101,6 @@ pub async fn trash_tool_skill(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn vendor_agents_skill(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -2138,7 +2114,6 @@ pub async fn vendor_agents_skill(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn run_agents_skill_cli(
     state: tauri::State<'_, AppState>,
     action: AgentsCliAction,
@@ -2416,7 +2391,6 @@ pub fn adopt_folders(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn scan_unmanaged_skills(
     state: tauri::State<'_, AppState>,
     scope: SkillScope,
@@ -2429,7 +2403,6 @@ pub async fn scan_unmanaged_skills(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn adopt_skills(
     state: tauri::State<'_, AppState>,
     scope: SkillScope,

@@ -1493,19 +1493,16 @@ impl AliasUses {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_servers(state: tauri::State<'_, AppState>) -> CmdResult<ServerList> {
     blocking(&state, "list_servers", list).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_server(state: tauri::State<'_, AppState>, id: String) -> CmdResult<ServerDetail> {
     blocking(&state, "get_server", move |core| get(core, &id)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn save_server(
     state: tauri::State<'_, AppState>,
     draft: ServerDraft,
@@ -1518,7 +1515,6 @@ pub async fn save_server(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn save_server_toml(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1532,7 +1528,6 @@ pub async fn save_server_toml(
 
 /// The Form's fields written into the TOML tab's text (tab switch).
 #[tauri::command]
-#[specta::specta]
 pub async fn server_draft_to_toml(draft: ServerDraft, text: String) -> CmdResult<String> {
     logged("server_draft_to_toml", async move {
         draft_to_toml(&draft, &text)
@@ -1542,7 +1537,6 @@ pub async fn server_draft_to_toml(draft: ServerDraft, text: String) -> CmdResult
 
 /// The TOML tab's text read into the Form (tab switch).
 #[tauri::command]
-#[specta::specta]
 pub async fn server_toml_to_draft(id: String, text: String) -> CmdResult<ServerDraft> {
     logged(
         "server_toml_to_draft",
@@ -1552,7 +1546,6 @@ pub async fn server_toml_to_draft(id: String, text: String) -> CmdResult<ServerD
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_servers(
     state: tauri::State<'_, AppState>,
     ids: Vec<String>,
@@ -1561,7 +1554,6 @@ pub async fn remove_servers(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_server_clients(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -1574,7 +1566,6 @@ pub async fn set_server_clients(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn preview_server(
     state: tauri::State<'_, AppState>,
     draft: ServerDraft,
@@ -1583,7 +1574,6 @@ pub async fn preview_server(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn convert_snippet(
     state: tauri::State<'_, AppState>,
     text: String,
@@ -1593,7 +1583,6 @@ pub async fn convert_snippet(
 
 /// Saves a pasted server with its secrets routed (#45, [`save_pasted`]).
 #[tauri::command]
-#[specta::specta]
 pub async fn save_pasted_server(
     state: tauri::State<'_, AppState>,
     draft: ServerDraft,
@@ -1609,7 +1598,6 @@ pub async fn save_pasted_server(
 /// Drops the values a paste keeps (#45): the dialog closed or pasted
 /// again. An unknown token is fine.
 #[tauri::command]
-#[specta::specta]
 pub async fn discard_paste(state: tauri::State<'_, AppState>, token: String) -> CmdResult<()> {
     blocking(&state, "discard_paste", move |_| {
         discard(&token);
@@ -1619,7 +1607,6 @@ pub async fn discard_paste(state: tauri::State<'_, AppState>, token: String) -> 
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_secret_aliases(state: tauri::State<'_, AppState>) -> CmdResult<Vec<String>> {
     blocking(&state, "list_secret_aliases", secret_aliases).await
 }

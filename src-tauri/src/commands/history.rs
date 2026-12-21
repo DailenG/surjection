@@ -775,7 +775,6 @@ pub fn zip(core: &Core, rev: Option<&str>) -> CmdResult<(String, Vec<u8>)> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_history(
     state: tauri::State<'_, AppState>,
     filter: HistoryFilter,
@@ -784,7 +783,6 @@ pub async fn list_history(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn commit_detail(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -793,13 +791,11 @@ pub async fn commit_detail(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_tags(state: tauri::State<'_, AppState>) -> CmdResult<Vec<TagEntry>> {
     blocking(&state, "list_tags", tags).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn create_tag(
     state: tauri::State<'_, AppState>,
     name: String,
@@ -813,13 +809,11 @@ pub async fn create_tag(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_tag(state: tauri::State<'_, AppState>, name: String) -> CmdResult<()> {
     blocking(&state, "delete_tag", move |core| untag(core, &name)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn restore_preview(
     state: tauri::State<'_, AppState>,
     rev: String,
@@ -832,7 +826,6 @@ pub async fn restore_preview(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn restore_store_version(
     state: tauri::State<'_, AppState>,
     rev: String,
@@ -846,7 +839,6 @@ pub async fn restore_store_version(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_file_backups(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<Vec<BackupRunEntry>> {
@@ -854,7 +846,6 @@ pub async fn list_file_backups(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn restore_client_files(
     state: tauri::State<'_, AppState>,
     run: String,
@@ -867,7 +858,6 @@ pub async fn restore_client_files(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_merge_conflicts(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<Vec<MergeConflictEntry>> {
@@ -878,7 +868,6 @@ pub async fn list_merge_conflicts(
 /// the OS dialog (run from Rust; the path never crosses IPC). `false` when
 /// the dialog was cancelled.
 #[tauri::command]
-#[specta::specta]
 pub async fn save_version_zip(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,

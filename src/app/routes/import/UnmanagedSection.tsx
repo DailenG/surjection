@@ -69,7 +69,7 @@ export function UnmanagedSection({ summary, clientNames, client, onImport }: Unm
       <p className="apply-drawer__note">{t("import.unmanaged.description")}</p>
       {groups.map((group) => {
         const name = clientNames.get(group.client) ?? group.client;
-        const title = groupTitle(group, name, project?.id === group.projectId ? project.name : null);
+        const title = groupTitle(group, name, project && project.id === group.projectId ? project.name : null);
         const key = `${group.client}-${group.scope}-${group.projectId ?? ""}`;
         return (
           <div key={key} className="import-unmanaged__group" role="group" aria-label={title}>

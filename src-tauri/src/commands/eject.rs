@@ -557,7 +557,6 @@ pub fn rollback(core: &Core) -> CmdResult<EjectRollbackView> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn eject_preview(
     state: tauri::State<'_, AppState>,
     args: EjectArgs,
@@ -566,7 +565,6 @@ pub async fn eject_preview(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn eject_run(
     state: tauri::State<'_, AppState>,
     args: EjectArgs,
@@ -575,19 +573,16 @@ pub async fn eject_run(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn eject_status(state: tauri::State<'_, AppState>) -> CmdResult<Option<EjectStatusView>> {
     blocking(&state, "eject_status", status).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn eject_resume(state: tauri::State<'_, AppState>) -> CmdResult<u32> {
     blocking(&state, "eject_resume", resume).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn eject_rollback(state: tauri::State<'_, AppState>) -> CmdResult<EjectRollbackView> {
     blocking(&state, "eject_rollback", rollback).await
 }

@@ -163,7 +163,7 @@ export function ToolManageDialog({ isOpen, onClose, tool, onOpenMcp, unmanaged, 
               name: server.displayName ?? server.id,
               isEnabled: pill.selected,
               state: pill.state,
-              readOnly: pill.readOnly,
+              readOnly: pill.readOnly ?? null,
             }]
           : [];
       })

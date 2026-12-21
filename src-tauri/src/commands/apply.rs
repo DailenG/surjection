@@ -636,7 +636,6 @@ pub fn recheck(core: &Core) {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn recheck_targets(state: tauri::State<'_, AppState>) -> CmdResult<()> {
     blocking(&state, "recheck_targets", |core| {
         recheck(core);
@@ -646,13 +645,11 @@ pub async fn recheck_targets(state: tauri::State<'_, AppState>) -> CmdResult<()>
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn pending_plan(state: tauri::State<'_, AppState>) -> CmdResult<PendingPlan> {
     blocking(&state, "pending_plan", pending).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn run_apply(
     state: tauri::State<'_, AppState>,
     files: Option<Vec<FileRef>>,
@@ -661,13 +658,11 @@ pub async fn run_apply(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_applied_runs(state: tauri::State<'_, AppState>) -> CmdResult<Vec<AppliedRun>> {
     blocking(&state, "list_applied_runs", applied_runs).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn undo_apply(
     state: tauri::State<'_, AppState>,
     apply_id: String,
@@ -680,7 +675,6 @@ pub async fn undo_apply(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn pending_store_changes(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<Vec<PendingStoreChange>> {
@@ -688,7 +682,6 @@ pub async fn pending_store_changes(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn discard_pending(
     state: tauri::State<'_, AppState>,
     entities: Option<Vec<String>>,

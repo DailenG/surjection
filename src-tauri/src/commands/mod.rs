@@ -517,7 +517,6 @@ pub struct AppInfo {
 
 /// Version and platform. Brand strings are constants in the bindings.
 #[tauri::command]
-#[specta::specta]
 pub fn app_info() -> AppInfo {
     let started = std::time::Instant::now();
     let os = if cfg!(windows) {
@@ -567,7 +566,6 @@ pub struct DataHome {
 
 /// The resolved `SURJECTION_HOME` (SPEC 4.5). Reads nothing inside it.
 #[tauri::command]
-#[specta::specta]
 pub fn data_home(state: tauri::State<'_, AppState>) -> CmdResult<DataHome> {
     diagnostics::logged_sync("data_home", || {
         let core = state.core()?;
@@ -619,7 +617,6 @@ impl From<&NewerData> for NewerSchema {
 /// startup: `null` when it can be used. The window shows a blocking screen
 /// otherwise.
 #[tauri::command]
-#[specta::specta]
 pub fn data_folder_check(state: tauri::State<'_, AppState>) -> CmdResult<Option<NewerSchema>> {
     diagnostics::logged_sync("data_folder_check", || data_folder_check_in(&state))
 }

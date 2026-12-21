@@ -279,14 +279,12 @@ pub(super) fn os_open(target: &OsStr) -> Result<(), CoreError> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_tools(state: tauri::State<'_, AppState>) -> CmdResult<Vec<ToolInfo>> {
     blocking(&state, "list_tools", list).await
 }
 
 /// Opens the folder of `client`'s user MCP file.
 #[tauri::command]
-#[specta::specta]
 pub async fn reveal_tool_folder(
     state: tauri::State<'_, AppState>,
     client: String,
@@ -301,7 +299,6 @@ pub async fn reveal_tool_folder(
 /// Opens `client`'s homepage in the browser. The URL comes from a fixed
 /// table, never from the caller.
 #[tauri::command]
-#[specta::specta]
 pub async fn open_tool_homepage(
     state: tauri::State<'_, AppState>,
     client: String,
@@ -362,7 +359,6 @@ pub fn help_page(topic: &str) -> Result<&'static str, CoreError> {
 /// Opens a troubleshooting entry in the browser (Install > Browse links
 /// the missing-Git entry, #29). The URL comes from a fixed table.
 #[tauri::command]
-#[specta::specta]
 pub async fn open_help(state: tauri::State<'_, AppState>, topic: String) -> CmdResult<()> {
     blocking(&state, "open_help", move |_core| {
         let url = help_page(&topic)?;

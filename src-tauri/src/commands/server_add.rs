@@ -473,7 +473,6 @@ pub fn run_sign_in(core: &Core, id: &str, client: &str) -> CmdResult<RunSignIn> 
 /// a snippet (converted, as `convert_snippet`), a command (with a draft),
 /// a repository or a folder (to hand off), or nothing recognized.
 #[tauri::command]
-#[specta::specta]
 pub async fn analyze_server_input(
     state: tauri::State<'_, AppState>,
     text: String,
@@ -491,7 +490,6 @@ pub async fn analyze_server_input(
 /// A server id for a name, an address or a command, free in the store
 /// (the same rule as `surject server add`).
 #[tauri::command]
-#[specta::specta]
 pub async fn suggest_server_id(
     state: tauri::State<'_, AppState>,
     name_or_url_or_command: String,
@@ -504,7 +502,6 @@ pub async fn suggest_server_id(
 
 /// The detected clients that can run `transport` (a new server's default).
 #[tauri::command]
-#[specta::specta]
 pub async fn default_clients_for(
     state: tauri::State<'_, AppState>,
     transport: TransportKind,
@@ -517,7 +514,6 @@ pub async fn default_clients_for(
 
 /// "Check this address" (#47).
 #[tauri::command]
-#[specta::specta]
 pub async fn check_server_address(
     state: tauri::State<'_, AppState>,
     url: String,
@@ -530,7 +526,6 @@ pub async fn check_server_address(
 
 /// Records the answer for `host` (machine-local).
 #[tauri::command]
-#[specta::specta]
 pub async fn answer_address_check_host(
     state: tauri::State<'_, AppState>,
     host: String,
@@ -549,7 +544,6 @@ pub async fn answer_address_check_host(
 
 /// The answered hosts (Settings).
 #[tauri::command]
-#[specta::specta]
 pub async fn address_check_hosts(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<Vec<AddressCheckHost>> {
@@ -558,7 +552,6 @@ pub async fn address_check_hosts(
 
 /// Forgets the answer for `host`: the next check asks again.
 #[tauri::command]
-#[specta::specta]
 pub async fn clear_address_check_host(
     state: tauri::State<'_, AppState>,
     host: String,
@@ -575,7 +568,6 @@ pub async fn clear_address_check_host(
 
 /// Each client's sign-in for a remote server (its details).
 #[tauri::command]
-#[specta::specta]
 pub async fn client_sign_in(
     state: tauri::State<'_, AppState>,
     server_id: String,
@@ -588,7 +580,6 @@ pub async fn client_sign_in(
 
 /// Runs a client's login command for a remote server, without waiting.
 #[tauri::command]
-#[specta::specta]
 pub async fn run_client_sign_in(
     state: tauri::State<'_, AppState>,
     server_id: String,

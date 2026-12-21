@@ -216,9 +216,10 @@ fn specta_builder() -> Builder<tauri::Wry> {
             BackgroundScanDangerous
         ])
         .error_handling(ErrorHandlingMode::Result)
-        // One TypeScript type per Rust type: the IPC types serialize and
-        // deserialize alike, so the `_Serialize`/`_Deserialize` split adds
-        // nothing.
+        // One TypeScript type per Rust type. The `_Serialize`/`_Deserialize`
+        // split would rename every type with an `Option` field; the unified
+        // type marks those fields optional (`x?: T | null`, since serde
+        // accepts a missing key), though Rust always sends them.
         .disable_serde_phases()
         .constant("PRODUCT_NAME", brand::PRODUCT_NAME)
         .constant("APP_ID", brand::APP_ID)
@@ -261,7 +262,7 @@ fn main() {
         handler(invoke)
     })
     .setup(move |app| {
-        builder.mount_events(app);
+        builder.mount_events(app)?;
         // SPEC 8.5: drift triggers. Without a core every command fails
         // anyway; without a watcher, window focus and Refresh still
         // recheck.

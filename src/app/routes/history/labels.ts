@@ -82,7 +82,7 @@ export function remoteStatusText(status: RemoteStatusDto) {
   if (status.lastError) {
     return t("history.remotes.error", { message: errorMessage(status.lastError.error.code) });
   }
-  if (status.ahead === null) {
+  if (status.ahead == null) {
     return t("history.remotes.notPushed");
   }
   const behind = status.behind ?? 0;

@@ -124,7 +124,6 @@ pub fn ensure_may_check(status: UpdaterStatus) -> CmdResult<()> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn updater_status(
     state: tauri::State<'_, AppState>,
     updates: tauri::State<'_, Updates>,
@@ -137,7 +136,6 @@ pub async fn updater_status(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_check_for_updates(
     state: tauri::State<'_, AppState>,
     updates: tauri::State<'_, Updates>,
@@ -153,7 +151,6 @@ pub async fn set_check_for_updates(
 /// Asks the update feed for a newer release. `None` when this is the
 /// newest. Only runs when the build has the updater and the switch is on.
 #[tauri::command]
-#[specta::specta]
 pub async fn check_for_update(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -212,7 +209,6 @@ pub async fn check_for_update(
 /// against the build's public key, installs it and restarts the app. On
 /// Windows the NSIS installer closes the app itself.
 #[tauri::command]
-#[specta::specta]
 pub async fn install_update(
     app: tauri::AppHandle,
     updates: tauri::State<'_, Updates>,

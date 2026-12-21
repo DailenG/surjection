@@ -86,7 +86,7 @@ function ProviderBody({ provider }: { provider: ProviderEntry }) {
   );
 }
 
-function AccountForm({ current }: { current: string | null }) {
+function AccountForm({ current }: { current: string | null | undefined }) {
   const { commands } = useTransport();
   const { notify } = useNotifications();
   const reportChange = useChangeNotice();

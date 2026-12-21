@@ -662,13 +662,11 @@ fn openable(url: &str) -> Option<String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn catalogs_overview(state: tauri::State<'_, AppState>) -> CmdResult<CatalogsOverview> {
     blocking(&state, "catalogs_overview", overview).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_online_catalogs(
     state: tauri::State<'_, AppState>,
     on: bool,
@@ -680,7 +678,6 @@ pub async fn set_online_catalogs(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn answer_catalog_hosts(
     state: tauri::State<'_, AppState>,
     hosts: Vec<String>,
@@ -693,7 +690,6 @@ pub async fn answer_catalog_hosts(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_catalog(
     state: tauri::State<'_, AppState>,
     kind: NewCatalogKind,
@@ -709,7 +705,6 @@ pub async fn add_catalog(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_catalog(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -718,7 +713,6 @@ pub async fn remove_catalog(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_catalog_enabled(
     state: tauri::State<'_, AppState>,
     id: String,
@@ -733,7 +727,6 @@ pub async fn set_catalog_enabled(
 /// Searches one catalog: call once per catalog so each renders when it
 /// answers.
 #[tauri::command]
-#[specta::specta]
 pub async fn search_catalog(
     state: tauri::State<'_, AppState>,
     catalog: String,
@@ -747,7 +740,6 @@ pub async fn search_catalog(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn show_catalog_entry(
     state: tauri::State<'_, AppState>,
     catalog: String,
@@ -760,7 +752,6 @@ pub async fn show_catalog_entry(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn refresh_catalog(
     state: tauri::State<'_, AppState>,
     catalog: String,
@@ -774,7 +765,6 @@ pub async fn refresh_catalog(
 /// The M41 review of a catalog's MCP entry; save it with
 /// `save_mcp_source_drafts`, drop it with `discard_mcp_source_review`.
 #[tauri::command]
-#[specta::specta]
 pub async fn review_catalog_mcp(
     state: tauri::State<'_, AppState>,
     catalog: String,
@@ -796,7 +786,6 @@ pub async fn review_catalog_mcp(
 /// of a plugin); install with `install_reviewed_skill`, drop with
 /// `discard_skill_review`.
 #[tauri::command]
-#[specta::specta]
 pub async fn review_catalog_skill(
     state: tauri::State<'_, AppState>,
     catalog: String,
@@ -817,7 +806,6 @@ pub async fn review_catalog_skill(
 /// the browser. The address is looked up here, never taken from the
 /// caller; only https addresses open; nothing is fetched.
 #[tauri::command]
-#[specta::specta]
 pub async fn open_catalog_link(
     state: tauri::State<'_, AppState>,
     catalog: String,

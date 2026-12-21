@@ -105,7 +105,7 @@ export function AliasDialog(props: AliasDialogProps) {
     if (kind === "keyring") {
       setText("");
     }
-    let result: { change: ChangeResult; keyringCleared: string | null };
+    let result: { change: ChangeResult; keyringCleared?: string | null };
     try {
       result = await save.mutateAsync({ sent, chosen: kind });
     } catch (error) {

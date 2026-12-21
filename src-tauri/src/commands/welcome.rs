@@ -100,13 +100,11 @@ pub fn dismiss(core: &Core, finished: bool) -> CmdResult<()> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn first_run_state(state: tauri::State<'_, AppState>) -> CmdResult<FirstRunState> {
     blocking(&state, "first_run_state", self::state).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn dismiss_welcome(state: tauri::State<'_, AppState>, finished: bool) -> CmdResult<()> {
     blocking(&state, "dismiss_welcome", move |core| {
         dismiss(core, finished)

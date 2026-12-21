@@ -7,85 +7,85 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
-	/**  Version and platform. Brand strings are constants in the bindings. */
+	/** Version and platform. Brand strings are constants in the bindings. */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
-	/**  The resolved `SURJECTION_HOME` (SPEC 4.5). Reads nothing inside it. */
+	/** The resolved `SURJECTION_HOME` (SPEC 4.5). Reads nothing inside it. */
 	dataHome: (options?: InvokeOptions) => typedError<DataHome, IpcError>(__TAURI_INVOKE("data_home", undefined, options)),
 	/**
-	 *  Whether the data folder was written by a newer Surjection, checked once at
-	 *  startup: `null` when it can be used. The window shows a blocking screen
-	 *  otherwise.
+	 * Whether the data folder was written by a newer Surjection, checked once at
+	 * startup: `null` when it can be used. The window shows a blocking screen
+	 * otherwise.
 	 */
 	dataFolderCheck: (options?: InvokeOptions) => typedError<NewerSchema | null, IpcError>(__TAURI_INVOKE("data_folder_check", undefined, options)),
 	listServers: (options?: InvokeOptions) => typedError<ServerList, IpcError>(__TAURI_INVOKE("list_servers", undefined, options)),
 	getServer: (id: string, options?: InvokeOptions) => typedError<ServerDetail, IpcError>(__TAURI_INVOKE("get_server", { id }, options)),
 	saveServer: (draft: ServerDraft, create: boolean, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("save_server", { draft, create }, options)),
 	saveServerToml: (id: string, text: string, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("save_server_toml", { id, text }, options)),
-	/**  The Form's fields written into the TOML tab's text (tab switch). */
+	/** The Form's fields written into the TOML tab's text (tab switch). */
 	serverDraftToToml: (draft: ServerDraft, text: string, options?: InvokeOptions) => typedError<string, IpcError>(__TAURI_INVOKE("server_draft_to_toml", { draft, text }, options)),
-	/**  The TOML tab's text read into the Form (tab switch). */
+	/** The TOML tab's text read into the Form (tab switch). */
 	serverTomlToDraft: (id: string, text: string, options?: InvokeOptions) => typedError<ServerDraft, IpcError>(__TAURI_INVOKE("server_toml_to_draft", { id, text }, options)),
 	removeServers: (ids: string[], options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("remove_servers", { ids }, options)),
 	setServerClients: (id: string, clients: ClientChoice, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("set_server_clients", { id, clients }, options)),
 	previewServer: (draft: ServerDraft, options?: InvokeOptions) => typedError<ClientPreview[], IpcError>(__TAURI_INVOKE("preview_server", { draft }, options)),
 	convertSnippet: (text: string, options?: InvokeOptions) => typedError<ConvertedServer[], IpcError>(__TAURI_INVOKE("convert_snippet", { text }, options)),
-	/**  Saves a pasted server with its secrets routed (#45, [`save_pasted`]). */
+	/** Saves a pasted server with its secrets routed (#45, [`save_pasted`]). */
 	savePastedServer: (draft: ServerDraft, create: boolean, secrets: PastedSecrets, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("save_pasted_server", { draft, create, secrets }, options)),
 	/**
-	 *  Drops the values a paste keeps (#45): the dialog closed or pasted
-	 *  again. An unknown token is fine.
+	 * Drops the values a paste keeps (#45): the dialog closed or pasted
+	 * again. An unknown token is fine.
 	 */
 	discardPaste: (token: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("discard_paste", { token }, options)),
 	listSecretAliases: (options?: InvokeOptions) => typedError<string[], IpcError>(__TAURI_INVOKE("list_secret_aliases", undefined, options)),
 	/**
-	 *  What the Add dialog's text is (#47): a remote address (with a draft),
-	 *  a snippet (converted, as `convert_snippet`), a command (with a draft),
-	 *  a repository or a folder (to hand off), or nothing recognized.
+	 * What the Add dialog's text is (#47): a remote address (with a draft),
+	 * a snippet (converted, as `convert_snippet`), a command (with a draft),
+	 * a repository or a folder (to hand off), or nothing recognized.
 	 */
 	analyzeServerInput: (text: string, options?: InvokeOptions) => typedError<AnalyzedInput, IpcError>(__TAURI_INVOKE("analyze_server_input", { text }, options)),
 	/**
-	 *  A server id for a name, an address or a command, free in the store
-	 *  (the same rule as `surject server add`).
+	 * A server id for a name, an address or a command, free in the store
+	 * (the same rule as `surject server add`).
 	 */
 	suggestServerId: (nameOrUrlOrCommand: string, options?: InvokeOptions) => typedError<string, IpcError>(__TAURI_INVOKE("suggest_server_id", { nameOrUrlOrCommand }, options)),
-	/**  The detected clients that can run `transport` (a new server's default). */
+	/** The detected clients that can run `transport` (a new server's default). */
 	defaultClientsFor: (transport: TransportKind, options?: InvokeOptions) => typedError<string[], IpcError>(__TAURI_INVOKE("default_clients_for", { transport }, options)),
-	/**  "Check this address" (#47). */
+	/** "Check this address" (#47). */
 	checkServerAddress: (url: string, options?: InvokeOptions) => typedError<AddressCheck, IpcError>(__TAURI_INVOKE("check_server_address", { url }, options)),
-	/**  Records the answer for `host` (machine-local). */
+	/** Records the answer for `host` (machine-local). */
 	answerAddressCheckHost: (host: string, allow: boolean, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("answer_address_check_host", { host, allow }, options)),
-	/**  The answered hosts (Settings). */
+	/** The answered hosts (Settings). */
 	addressCheckHosts: (options?: InvokeOptions) => typedError<AddressCheckHost[], IpcError>(__TAURI_INVOKE("address_check_hosts", undefined, options)),
-	/**  Forgets the answer for `host`: the next check asks again. */
+	/** Forgets the answer for `host`: the next check asks again. */
 	clearAddressCheckHost: (host: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("clear_address_check_host", { host }, options)),
-	/**  Each client's sign-in for a remote server (its details). */
+	/** Each client's sign-in for a remote server (its details). */
 	clientSignIn: (serverId: string, options?: InvokeOptions) => typedError<ClientSignIn[], IpcError>(__TAURI_INVOKE("client_sign_in", { serverId }, options)),
-	/**  Runs a client's login command for a remote server, without waiting. */
+	/** Runs a client's login command for a remote server, without waiting. */
 	runClientSignIn: (serverId: string, client: string, options?: InvokeOptions) => typedError<RunSignIn, IpcError>(__TAURI_INVOKE("run_client_sign_in", { serverId, client }, options)),
 	reviewMcpGitSource: (url: string, path: string | null, gitRef: string | null, options?: InvokeOptions) => typedError<McpSourceReview, IpcError>(__TAURI_INVOKE("review_mcp_git_source", { url, path, gitRef }, options)),
 	/**
-	 *  Reads the folder picked under `token` (`pick_skill_source` with
-	 *  `kind: "folder"`).
+	 * Reads the folder picked under `token` (`pick_skill_source` with
+	 * `kind: "folder"`).
 	 */
 	reviewMcpLocalSource: (token: string, options?: InvokeOptions) => typedError<McpSourceReview, IpcError>(__TAURI_INVOKE("review_mcp_local_source", { token }, options)),
 	/**
-	 *  Saves the picked drafts. On an error (`source_trust_required`,
-	 *  `scan_blocked`, `already_exists`, ...) the review is kept for a retry,
-	 *  unless it was discarded meanwhile; on success it is spent.
+	 * Saves the picked drafts. On an error (`source_trust_required`,
+	 * `scan_blocked`, `already_exists`, ...) the review is kept for a retry,
+	 * unless it was discarded meanwhile; on success it is spent.
 	 */
 	saveMcpSourceDrafts: (token: string, picks: McpDraftPick[], trust: TrustGrantArg | null, movedTrust: TrustGrantArg | null, allowDangerous: boolean, options?: InvokeOptions) => typedError<McpSourceSaved, IpcError>(__TAURI_INVOKE("save_mcp_source_drafts", { token, picks, trust, movedTrust, allowDangerous }, options)),
-	/**  Drops a review and its temporary clone (the dialog closed). */
+	/** Drops a review and its temporary clone (the dialog closed). */
 	discardMcpSourceReview: (token: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("discard_mcp_source_review", { token }, options)),
 	checkMcpSourceUpdate: (id: string, options?: InvokeOptions) => typedError<McpUpdateCheck, IpcError>(__TAURI_INVOKE("check_mcp_source_update", { id }, options)),
 	updateMcpSourceServer: (id: string, latest: string | null, trust: TrustGrantArg | null, movedTrust: TrustGrantArg | null, allowDangerous: boolean, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("update_mcp_source_server", { id, latest, trust, movedTrust, allowDangerous }, options)),
 	/**
-	 *  Fetches and scans what this machine's checkout of `id` should hold;
-	 *  `null` when it is up to date. Discard with `discard_mcp_source_review`.
+	 * Fetches and scans what this machine's checkout of `id` should hold;
+	 * `null` when it is up to date. Discard with `discard_mcp_source_review`.
 	 */
 	reviewMcpCheckout: (id: string, options?: InvokeOptions) => typedError<McpCheckoutReview | null, IpcError>(__TAURI_INVOKE("review_mcp_checkout", { id }, options)),
 	/**
-	 *  Puts the reviewed checkout in place, behind the trust answers and the
-	 *  scan gate; the review is spent either way (review again to retry).
+	 * Puts the reviewed checkout in place, behind the trust answers and the
+	 * scan gate; the review is spent either way (review again to retry).
 	 */
 	restoreMcpCheckout: (token: string, trust: TrustGrantArg | null, movedTrust: TrustGrantArg | null, allowDangerous: boolean, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("restore_mcp_checkout", { token, trust, movedTrust, allowDangerous }, options)),
 	pendingPlan: (options?: InvokeOptions) => typedError<PendingPlan, IpcError>(__TAURI_INVOKE("pending_plan", undefined, options)),
@@ -96,23 +96,23 @@ export const commands = {
 	discardPending: (entities: string[] | null, options?: InvokeOptions) => typedError<DiscardResult, IpcError>(__TAURI_INVOKE("discard_pending", { entities }, options)),
 	recheckTargets: (options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("recheck_targets", undefined, options)),
 	listTools: (options?: InvokeOptions) => typedError<ToolInfo[], IpcError>(__TAURI_INVOKE("list_tools", undefined, options)),
-	/**  Opens the folder of `client`'s user MCP file. */
+	/** Opens the folder of `client`'s user MCP file. */
 	revealToolFolder: (client: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("reveal_tool_folder", { client }, options)),
 	/**
-	 *  Opens `client`'s homepage in the browser. The URL comes from a fixed
-	 *  table, never from the caller.
+	 * Opens `client`'s homepage in the browser. The URL comes from a fixed
+	 * table, never from the caller.
 	 */
 	openToolHomepage: (client: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("open_tool_homepage", { client }, options)),
 	/**
-	 *  Opens a troubleshooting entry in the browser (Install > Browse links
-	 *  the missing-Git entry, #29). The URL comes from a fixed table.
+	 * Opens a troubleshooting entry in the browser (Install > Browse links
+	 * the missing-Git entry, #29). The URL comes from a fixed table.
 	 */
 	openHelp: (topic: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("open_help", { topic }, options)),
 	listProjects: (options?: InvokeOptions) => typedError<ProjectRow[], IpcError>(__TAURI_INVOKE("list_projects", undefined, options)),
 	/**
-	 *  Opens the OS folder picker; `None` when the user cancels. The folder is
-	 *  validated and kept here; the frontend gets a token and the placeholder
-	 *  path.
+	 * Opens the OS folder picker; `None` when the user cancels. The folder is
+	 * validated and kept here; the frontend gets a token and the placeholder
+	 * path.
 	 */
 	pickProjectFolder: (options?: InvokeOptions) => typedError<PickedFolder | null, IpcError>(__TAURI_INVOKE("pick_project_folder", undefined, options)),
 	addProject: (token: string, options?: InvokeOptions) => typedError<ProjectChange, IpcError>(__TAURI_INVOKE("add_project", { token }, options)),
@@ -122,8 +122,8 @@ export const commands = {
 	removeProject: (id: string, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("remove_project", { id }, options)),
 	applyProjectFiles: (id: string, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("apply_project_files", { id }, options)),
 	/**
-	 *  Open: the known project's folder in the file manager. The folder comes
-	 *  from this machine's overlay, never from the frontend.
+	 * Open: the known project's folder in the file manager. The folder comes
+	 * from this machine's overlay, never from the frontend.
 	 */
 	revealProjectFolder: (id: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("reveal_project_folder", { id }, options)),
 	listProjectServers: (projectId: string, options?: InvokeOptions) => typedError<ProjectServerList, IpcError>(__TAURI_INVOKE("list_project_servers", { projectId }, options)),
@@ -145,22 +145,22 @@ export const commands = {
 	restoreClientFiles: (run: string, file: string | null, options?: InvokeOptions) => typedError<FileRestoreEntry[], IpcError>(__TAURI_INVOKE("restore_client_files", { run, file }, options)),
 	listMergeConflicts: (options?: InvokeOptions) => typedError<MergeConflictEntry[], IpcError>(__TAURI_INVOKE("list_merge_conflicts", undefined, options)),
 	/**
-	 *  "Download zip": the version as a zip, saved where the user picks in
-	 *  the OS dialog (run from Rust; the path never crosses IPC). `false` when
-	 *  the dialog was cancelled.
+	 * "Download zip": the version as a zip, saved where the user picks in
+	 * the OS dialog (run from Rust; the path never crosses IPC). `false` when
+	 * the dialog was cancelled.
 	 */
 	saveVersionZip: (rev: string | null, options?: InvokeOptions) => typedError<boolean, IpcError>(__TAURI_INVOKE("save_version_zip", { rev }, options)),
 	remotesOverview: (options?: InvokeOptions) => typedError<RemotesOverview, IpcError>(__TAURI_INVOKE("remotes_overview", undefined, options)),
 	dismissBackupRemoteOffer: (options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("dismiss_backup_remote_offer", undefined, options)),
 	/**
-	 *  The OS folder dialog (run from Rust; the path stays in the backend).
-	 *  `None` when cancelled.
+	 * The OS folder dialog (run from Rust; the path stays in the backend).
+	 * `None` when cancelled.
 	 */
 	pickRemoteFolder: (options?: InvokeOptions) => typedError<PickedRemoteFolder | null, IpcError>(__TAURI_INVOKE("pick_remote_folder", undefined, options)),
 	addFolderRemote: (name: string, token: string, mode: FolderModeDto, firstRun: boolean, options?: InvokeOptions) => typedError<AddedRemote, IpcError>(__TAURI_INVOKE("add_folder_remote", { name, token, mode, firstRun }, options)),
 	addGitRemote: (name: string, url: string, auth: GitAuthDto, username: string | null, firstRun: boolean, options?: InvokeOptions) => typedError<AddedRemote, IpcError>(__TAURI_INVOKE("add_git_remote", { name, url, auth, username, firstRun }, options)),
 	removeRemote: (name: string, options?: InvokeOptions) => typedError<RemovedRemote, IpcError>(__TAURI_INVOKE("remove_remote", { name }, options)),
-	/**  The one-way token input of an `auth = token` remote. */
+	/** The one-way token input of an `auth = token` remote. */
 	setRemoteToken: (name: string, token: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("set_remote_token", { name, token }, options)),
 	clearRemoteToken: (name: string, options?: InvokeOptions) => typedError<boolean, IpcError>(__TAURI_INVOKE("clear_remote_token", { name }, options)),
 	pushRemotes: (name: string | null, options?: InvokeOptions) => typedError<PushEntry[], IpcError>(__TAURI_INVOKE("push_remotes", { name }, options)),
@@ -173,11 +173,11 @@ export const commands = {
 	checkSecrets: (aliases: string[], options?: InvokeOptions) => typedError<AliasCheck[], IpcError>(__TAURI_INVOKE("check_secrets", { aliases }, options)),
 	setSecretReference: (alias: string, reference: string, scope: SecretScope, envName: string | null, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("set_secret_reference", { alias, reference, scope, envName }, options)),
 	/**
-	 *  "Change…" (#56): a new reference, optionally deleting the keyring entry
-	 *  it replaces on this machine.
+	 * "Change…" (#56): a new reference, optionally deleting the keyring entry
+	 * it replaces on this machine.
 	 */
 	changeSecretReference: (alias: string, reference: string, scope: SecretScope, clearKeyring: boolean, options?: InvokeOptions) => typedError<ReferenceChanged, IpcError>(__TAURI_INVOKE("change_secret_reference", { alias, reference, scope, clearKeyring }, options)),
-	/**  The one-way "set keyring value" input (SPEC 11.1 item 1). */
+	/** The one-way "set keyring value" input (SPEC 11.1 item 1). */
 	setSecretKeyringValue: (alias: string, value: string, scope: SecretScope, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("set_secret_keyring_value", { alias, value, scope }, options)),
 	clearSecretKeyringValue: (alias: string, options?: InvokeOptions) => typedError<boolean, IpcError>(__TAURI_INVOKE("clear_secret_keyring_value", { alias }, options)),
 	setOpServiceAccount: (token: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("set_op_service_account", { token }, options)),
@@ -185,9 +185,9 @@ export const commands = {
 	listOpEnvironment: (id: string, options?: InvokeOptions) => typedError<OpEnvironmentNames, IpcError>(__TAURI_INVOKE("list_op_environment", { id }, options)),
 	mapOpEnvironment: (id: string, names: string[], account: string | null, options?: InvokeOptions) => typedError<MapResult, IpcError>(__TAURI_INVOKE("map_op_environment", { id, names, account }, options)),
 	setOpAccount: (account: string | null, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("set_op_account", { account }, options)),
-	/**  "Set as user variable…" (#58). The value, when given, goes one way. */
+	/** "Set as user variable…" (#58). The value, when given, goes one way. */
 	setSecretUserVariable: (alias: string, name: string | null, value: string | null, fromKeyring: boolean, overwrite: boolean, options?: InvokeOptions) => typedError<UserVariableSet, IpcError>(__TAURI_INVOKE("set_secret_user_variable", { alias, name, value, fromKeyring, overwrite }, options)),
-	/**  "Remove user variable" (#58). */
+	/** "Remove user variable" (#58). */
 	removeSecretUserVariable: (alias: string, toKeyring: boolean, force: boolean, options?: InvokeOptions) => typedError<UserVariableRemoved, IpcError>(__TAURI_INVOKE("remove_secret_user_variable", { alias, toKeyring, force }, options)),
 	listSources: (options?: InvokeOptions) => typedError<SourceRecordInfo[], IpcError>(__TAURI_INVOKE("list_sources", undefined, options)),
 	checkSourceTrust: (url: string, options?: InvokeOptions) => typedError<SourceTrustInfo, IpcError>(__TAURI_INVOKE("check_source_trust", { url }, options)),
@@ -201,144 +201,144 @@ export const commands = {
 	removeCatalog: (id: string, options?: InvokeOptions) => typedError<CatalogsOverview, IpcError>(__TAURI_INVOKE("remove_catalog", { id }, options)),
 	setCatalogEnabled: (id: string, enabled: boolean, options?: InvokeOptions) => typedError<CatalogsOverview, IpcError>(__TAURI_INVOKE("set_catalog_enabled", { id, enabled }, options)),
 	/**
-	 *  Searches one catalog: call once per catalog so each renders when it
-	 *  answers.
+	 * Searches one catalog: call once per catalog so each renders when it
+	 * answers.
 	 */
 	searchCatalog: (catalog: string, query: string, cursor: string | null, options?: InvokeOptions) => typedError<CatalogResults, IpcError>(__TAURI_INVOKE("search_catalog", { catalog, query, cursor }, options)),
 	showCatalogEntry: (catalog: string, entry: string, options?: InvokeOptions) => typedError<CatalogEntryDetail, IpcError>(__TAURI_INVOKE("show_catalog_entry", { catalog, entry }, options)),
 	refreshCatalog: (catalog: string, options?: InvokeOptions) => typedError<CatalogResults, IpcError>(__TAURI_INVOKE("refresh_catalog", { catalog }, options)),
 	/**
-	 *  The M41 review of a catalog's MCP entry; save it with
-	 *  `save_mcp_source_drafts`, drop it with `discard_mcp_source_review`.
+	 * The M41 review of a catalog's MCP entry; save it with
+	 * `save_mcp_source_drafts`, drop it with `discard_mcp_source_review`.
 	 */
 	reviewCatalogMcp: (catalog: string, entry: string, version: string | null, options?: InvokeOptions) => typedError<McpSourceReview, IpcError>(__TAURI_INVOKE("review_catalog_mcp", { catalog, entry, version }, options)),
 	/**
-	 *  The git skill install review of a catalog's skill entry (or one skill
-	 *  of a plugin); install with `install_reviewed_skill`, drop with
-	 *  `discard_skill_review`.
+	 * The git skill install review of a catalog's skill entry (or one skill
+	 * of a plugin); install with `install_reviewed_skill`, drop with
+	 * `discard_skill_review`.
 	 */
 	reviewCatalogSkill: (catalog: string, entry: string, skill: string | null, options?: InvokeOptions) => typedError<SkillInstallReview, IpcError>(__TAURI_INVOKE("review_catalog_skill", { catalog, entry, skill }, options)),
 	/**
-	 *  Opens an entry's repository or website, or the catalog's own page, in
-	 *  the browser. The address is looked up here, never taken from the
-	 *  caller; only https addresses open; nothing is fetched.
+	 * Opens an entry's repository or website, or the catalog's own page, in
+	 * the browser. The address is looked up here, never taken from the
+	 * caller; only https addresses open; nothing is fetched.
 	 */
 	openCatalogLink: (catalog: string, entry: string | null, link: CatalogLink, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("open_catalog_link", { catalog, entry, link }, options)),
 	scannerStatus: (options?: InvokeOptions) => typedError<ExternalScannerStatus, IpcError>(__TAURI_INVOKE("scanner_status", undefined, options)),
 	/**
-	 *  Downloads the pinned SkillSpector once (uv on `PATH`, or the uv Surjection
-	 *  installed), emitting `ScannerPrepareProgress`;
-	 *  `cancel_external_scan(null)` stops it (`canceled`). Does not turn the
-	 *  scanner on. `locked` while a Prepare or Set up runs.
+	 * Downloads the pinned SkillSpector once (uv on `PATH`, or the uv Surjection
+	 * installed), emitting `ScannerPrepareProgress`;
+	 * `cancel_external_scan(null)` stops it (`canceled`). Does not turn the
+	 * scanner on. `locked` while a Prepare or Set up runs.
 	 */
 	prepareScanner: (options?: InvokeOptions) => typedError<ExternalScannerStatus, IpcError>(__TAURI_INVOKE("prepare_scanner", undefined, options)),
 	/**
-	 *  Sets SkillSpector up: with no uv on `PATH`, downloads the pinned uv
-	 *  from GitHub into Surjection's data folder (checked against the SHA-256
-	 *  values built into Surjection), then prepares with it, emitting
-	 *  `ScannerPrepareProgress` (`received`/`total` while uv downloads, then
-	 *  uv's lines). Shares Prepare's slot: `locked` while a Prepare or Set up
-	 *  runs; `cancel_external_scan(null)` stops it (`canceled`), also before it
-	 *  starts. Does not turn the scanner on.
+	 * Sets SkillSpector up: with no uv on `PATH`, downloads the pinned uv
+	 * from GitHub into Surjection's data folder (checked against the SHA-256
+	 * values built into Surjection), then prepares with it, emitting
+	 * `ScannerPrepareProgress` (`received`/`total` while uv downloads, then
+	 * uv's lines). Shares Prepare's slot: `locked` while a Prepare or Set up
+	 * runs; `cancel_external_scan(null)` stops it (`canceled`), also before it
+	 * starts. Does not turn the scanner on.
 	 */
 	setupScanner: (options?: InvokeOptions) => typedError<ExternalScannerStatus, IpcError>(__TAURI_INVOKE("setup_scanner", undefined, options)),
 	/**
-	 *  Deletes the uv Surjection installed in its data folder, with its cache,
-	 *  SkillSpector's environment and Python. `locked` while a Prepare or Set
-	 *  up runs. Leaves the switch as is.
+	 * Deletes the uv Surjection installed in its data folder, with its cache,
+	 * SkillSpector's environment and Python. `locked` while a Prepare or Set
+	 * up runs. Leaves the switch as is.
 	 */
 	removePrivateUv: (options?: InvokeOptions) => typedError<ExternalScannerStatus, IpcError>(__TAURI_INVOKE("remove_private_uv", undefined, options)),
 	/**
-	 *  Turns the scanner on or off; off cancels every external scan (not a
-	 *  Prepare) and drops the external reports of open reviews.
+	 * Turns the scanner on or off; off cancels every external scan (not a
+	 * Prepare) and drops the external reports of open reviews.
 	 */
 	setScannerEnabled: (enabled: boolean, options?: InvokeOptions) => typedError<ExternalScannerStatus, IpcError>(__TAURI_INVOKE("set_scanner_enabled", { enabled }, options)),
 	/**
-	 *  Runs the scanner on an install review's content and attaches the
-	 *  report: `install_reviewed_skill` then needs `allowDangerous` for a
-	 *  dangerous external verdict. Unless `rescan` ("Scan again"), a result
-	 *  remembered for exactly this content answers without a run (`cached`).
-	 *  `run_id` names the run for `cancel_external_scan` and its
-	 *  `ExternalScanProgress` events.
+	 * Runs the scanner on an install review's content and attaches the
+	 * report: `install_reviewed_skill` then needs `allowDangerous` for a
+	 * dangerous external verdict. Unless `rescan` ("Scan again"), a result
+	 * remembered for exactly this content answers without a run (`cached`).
+	 * `run_id` names the run for `cancel_external_scan` and its
+	 * `ExternalScanProgress` events.
 	 */
 	externalScanReview: (token: string, runId: string, rescan: boolean, options?: InvokeOptions) => typedError<ExternalScanResult, IpcError>(__TAURI_INVOKE("external_scan_review", { token, runId, rescan }, options)),
 	/**
-	 *  The result remembered for an install review's content, attached to the
-	 *  review (so "Install after both scans" needs no run), when SkillSpector
-	 *  is on: shown at once with its date and "Scan again". Starts nothing;
-	 *  `null` when nothing is remembered.
+	 * The result remembered for an install review's content, attached to the
+	 * review (so "Install after both scans" needs no run), when SkillSpector
+	 * is on: shown at once with its date and "Scan again". Starts nothing;
+	 * `null` when nothing is remembered.
 	 */
 	cachedExternalScanReview: (token: string, options?: InvokeOptions) => typedError<ExternalScanResult | null, IpcError>(__TAURI_INVOKE("cached_external_scan_review", { token }, options)),
 	/**
-	 *  Runs the scanner on the content `check_skill_updates` fetched for `id`
-	 *  and remembers the report for `update_skill(id, latest, ..)`. A report
-	 *  remembered for `id` before is dropped first, so a failed run never
-	 *  leaves an older one. `latest` is the checked commit; when the source
-	 *  moved on since, `update_skill` answers `entry_changed`. Always runs.
+	 * Runs the scanner on the content `check_skill_updates` fetched for `id`
+	 * and remembers the report for `update_skill(id, latest, ..)`. A report
+	 * remembered for `id` before is dropped first, so a failed run never
+	 * leaves an older one. `latest` is the checked commit; when the source
+	 * moved on since, `update_skill` answers `entry_changed`. Always runs.
 	 */
 	externalScanUpdate: (id: string, latest: string, runId: string, options?: InvokeOptions) => typedError<ExternalScanResult, IpcError>(__TAURI_INVOKE("external_scan_update", { id, latest, runId }, options)),
 	/**
-	 *  Runs the scanner on a library skill's store content; report only.
-	 *  Unless `rescan`, a result remembered for exactly this content answers
-	 *  without a run (`cached`).
+	 * Runs the scanner on a library skill's store content; report only.
+	 * Unless `rescan`, a result remembered for exactly this content answers
+	 * without a run (`cached`).
 	 */
 	externalScanSkill: (id: string, runId: string, rescan: boolean, options?: InvokeOptions) => typedError<ExternalScanResult, IpcError>(__TAURI_INVOKE("external_scan_skill", { id, runId, rescan }, options)),
 	/**
-	 *  Each skill's SkillSpector state for its card (same order as `ids`):
-	 *  queued or scanning in the background, scanned (with the remembered
-	 *  result of its current content), or not scanned. Starts nothing.
+	 * Each skill's SkillSpector state for its card (same order as `ids`):
+	 * queued or scanning in the background, scanned (with the remembered
+	 * result of its current content), or not scanned. Starts nothing.
 	 */
 	externalScanStatuses: (ids: string[], options?: InvokeOptions) => typedError<SkillExternalScanStatus[], IpcError>(__TAURI_INVOKE("external_scan_statuses", { ids }, options)),
 	/**
-	 *  Queues a background scan of library skill `id`'s store copy (a card's
-	 *  "Scan now"); its run id, also when it was already queued or running.
-	 *  `scanner_unavailable` while SkillSpector is off.
+	 * Queues a background scan of library skill `id`'s store copy (a card's
+	 * "Scan now"); its run id, also when it was already queued or running.
+	 * `scanner_unavailable` while SkillSpector is off.
 	 */
 	queueExternalScan: (id: string, rescan: boolean, options?: InvokeOptions) => typedError<string, IpcError>(__TAURI_INVOKE("queue_external_scan", { id, rescan }, options)),
 	/**
-	 *  Remembers the install review's choice on this machine without
-	 *  installing (`install_reviewed_skill` also remembers it).
+	 * Remembers the install review's choice on this machine without
+	 * installing (`install_reviewed_skill` also remembers it).
 	 */
 	setScannerInstallChoice: (choice: ExternalScanMode, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("set_scanner_install_choice", { choice }, options)),
 	/**
-	 *  Cancels the external scan `run_id`; `null` cancels every running scan
-	 *  and a running Prepare or Set up (the next one, when none runs yet).
+	 * Cancels the external scan `run_id`; `null` cancels every running scan
+	 * and a running Prepare or Set up (the next one, when none runs yet).
 	 */
 	cancelExternalScan: (runId: string | null, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("cancel_external_scan", { runId }, options)),
 	listSkills: (scope: SkillScope, options?: InvokeOptions) => typedError<SkillList, IpcError>(__TAURI_INVOKE("list_skills", { scope }, options)),
 	listSkillToolDirs: (scope: SkillScope, options?: InvokeOptions) => typedError<ToolSkillDir[], IpcError>(__TAURI_INVOKE("list_skill_tool_dirs", { scope }, options)),
 	/**
-	 *  Opens the OS picker for a folder or a `.zip`/`.skill` file; `None` when
-	 *  the user cancels. The path is validated and kept here; the frontend
-	 *  gets a token and the placeholder path.
+	 * Opens the OS picker for a folder or a `.zip`/`.skill` file; `None` when
+	 * the user cancels. The path is validated and kept here; the frontend
+	 * gets a token and the placeholder path.
 	 */
 	pickSkillSource: (kind: SkillSourcePick, options?: InvokeOptions) => typedError<PickedSkillSource | null, IpcError>(__TAURI_INVOKE("pick_skill_source", { kind }, options)),
 	installLocalSkill: (token: string, id: string | null, renameIfTaken: boolean, options?: InvokeOptions) => typedError<SkillInstalled, IpcError>(__TAURI_INVOKE("install_local_skill", { token, id, renameIfTaken }, options)),
 	installGitSkill: (url: string, path: string | null, gitRef: string | null, id: string | null, renameIfTaken: boolean, trust: TrustGrantArg | null, options?: InvokeOptions) => typedError<SkillInstalled, IpcError>(__TAURI_INVOKE("install_git_skill", { url, path, gitRef, id, renameIfTaken, trust }, options)),
 	/**
-	 *  Fetches and scans a git source for the install review; nothing goes
-	 *  into the store. The review stays in the app under its token.
+	 * Fetches and scans a git source for the install review; nothing goes
+	 * into the store. The review stays in the app under its token.
 	 */
 	reviewGitSkill: (url: string, path: string | null, gitRef: string | null, options?: InvokeOptions) => typedError<SkillInstallReview, IpcError>(__TAURI_INVOKE("review_git_skill", { url, path, gitRef }, options)),
 	/**
-	 *  Reads and scans the folder or archive picked under `token` (from
-	 *  `pick_skill_source`) for the install review.
+	 * Reads and scans the folder or archive picked under `token` (from
+	 * `pick_skill_source`) for the install review.
 	 */
 	reviewLocalSkill: (token: string, options?: InvokeOptions) => typedError<SkillInstallReview, IpcError>(__TAURI_INVOKE("review_local_skill", { token }, options)),
 	/**
-	 *  Installs the reviewed content. The review stays in the store until
-	 *  the install succeeds: on any error (`scan_blocked`, a trust error,
-	 *  `already_exists`, `external_scan_required`, a worker failure) the
-	 *  dialog can ask and try again under the same token. Once the store
-	 *  commit is made the review is spent (a sync failure after it is a
-	 *  warning of the result). `external` is the review's SkillSpector choice
-	 *  (M62): `wait` needs the report (or one remembered for this content);
-	 *  `background` installs at once and, when SkillSpector is on and the
-	 *  review carried no report, queues a background scan of the installed
-	 *  copy (`backgroundScan`). The choice is remembered on this machine.
+	 * Installs the reviewed content. The review stays in the store until
+	 * the install succeeds: on any error (`scan_blocked`, a trust error,
+	 * `already_exists`, `external_scan_required`, a worker failure) the
+	 * dialog can ask and try again under the same token. Once the store
+	 * commit is made the review is spent (a sync failure after it is a
+	 * warning of the result). `external` is the review's SkillSpector choice
+	 * (M62): `wait` needs the report (or one remembered for this content);
+	 * `background` installs at once and, when SkillSpector is on and the
+	 * review carried no report, queues a background scan of the installed
+	 * copy (`backgroundScan`). The choice is remembered on this machine.
 	 */
 	installReviewedSkill: (token: string, id: string | null, renameIfTaken: boolean, allowDangerous: boolean, trust: TrustGrantArg | null, movedTrust: TrustGrantArg | null, external: ExternalScanMode, options?: InvokeOptions) => typedError<SkillInstalled, IpcError>(__TAURI_INVOKE("install_reviewed_skill", { token, id, renameIfTaken, allowDangerous, trust, movedTrust, external }, options)),
-	/**  Drops a review and its temporary clone (the dialog closed). */
+	/** Drops a review and its temporary clone (the dialog closed). */
 	discardSkillReview: (token: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("discard_skill_review", { token }, options)),
 	setSkillClients: (id: string, clients: string[], enabled: boolean, method: SkillMethod | null, options?: InvokeOptions) => typedError<SkillChange, IpcError>(__TAURI_INVOKE("set_skill_clients", { id, clients, enabled, method }, options)),
 	setSkillMethod: (id: string, method: SkillMethod, options?: InvokeOptions) => typedError<SkillChange, IpcError>(__TAURI_INVOKE("set_skill_method", { id, method }, options)),
@@ -346,8 +346,8 @@ export const commands = {
 	applySkilldockMigration: (choices: MigrationSecretChoice[], options?: InvokeOptions) => typedError<MigrationApplied, IpcError>(__TAURI_INVOKE("apply_skilldock_migration", { choices }, options)),
 	replaceSkilldockWrapper: (client: string, name: string, options?: InvokeOptions) => typedError<ChangeResult, IpcError>(__TAURI_INVOKE("replace_skilldock_wrapper", { client, name }, options)),
 	/**
-	 *  The notice of the automatic migration at this start; later calls
-	 *  answer `None`.
+	 * The notice of the automatic migration at this start; later calls
+	 * answer `None`.
 	 */
 	legacyMigrationNotice: (options?: InvokeOptions) => typedError<LegacyMigrationNotice | null, IpcError>(__TAURI_INVOKE("legacy_migration_notice", undefined, options)),
 	setProjectSkill: (project: string, skill: string, enabled: boolean, hash: string, options?: InvokeOptions) => typedError<SkillChange, IpcError>(__TAURI_INVOKE("set_project_skill", { project, skill, enabled, hash }, options)),
@@ -358,9 +358,9 @@ export const commands = {
 	updateSkill: (id: string, latest: string, allowDangerous: boolean, trust: TrustGrantArg | null, movedTrust: TrustGrantArg | null, options?: InvokeOptions) => typedError<SkillUpdated, IpcError>(__TAURI_INVOKE("update_skill", { id, latest, allowDangerous, trust, movedTrust }, options)),
 	listSkillFiles: (id: string, options?: InvokeOptions) => typedError<SkillFileEntry[], IpcError>(__TAURI_INVOKE("list_skill_files", { id }, options)),
 	readSkillFile: (id: string, file: string, options?: InvokeOptions) => typedError<SkillFileText, IpcError>(__TAURI_INVOKE("read_skill_file", { id, file }, options)),
-	/**  Opens the store folder of skill `id`. */
+	/** Opens the store folder of skill `id`. */
 	revealSkillFolder: (id: string, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("reveal_skill_folder", { id }, options)),
-	/**  Opens `client`'s skill folder in `scope`. */
+	/** Opens `client`'s skill folder in `scope`. */
 	revealSkillToolFolder: (client: string, scope: SkillScope, options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("reveal_skill_tool_folder", { client, scope }, options)),
 	importToolSkill: (client: string, scope: SkillScope, name: string, id: string | null, renameIfTaken: boolean, options?: InvokeOptions) => typedError<SkillInstalled, IpcError>(__TAURI_INVOKE("import_tool_skill", { client, scope, name, id, renameIfTaken }, options)),
 	trashToolSkill: (client: string, scope: SkillScope, name: string, options?: InvokeOptions) => typedError<string, IpcError>(__TAURI_INVOKE("trash_tool_skill", { client, scope, name }, options)),
@@ -369,25 +369,25 @@ export const commands = {
 	updaterStatus: (options?: InvokeOptions) => typedError<UpdaterStatus, IpcError>(__TAURI_INVOKE("updater_status", undefined, options)),
 	setCheckForUpdates: (enabled: boolean, options?: InvokeOptions) => typedError<UpdaterStatus, IpcError>(__TAURI_INVOKE("set_check_for_updates", { enabled }, options)),
 	/**
-	 *  Asks the update feed for a newer release. `None` when this is the
-	 *  newest. Only runs when the build has the updater and the switch is on.
+	 * Asks the update feed for a newer release. `None` when this is the
+	 * newest. Only runs when the build has the updater and the switch is on.
 	 */
 	checkForUpdate: (options?: InvokeOptions) => typedError<UpdateOffer | null, IpcError>(__TAURI_INVOKE("check_for_update", undefined, options)),
 	/**
-	 *  Downloads the update the last check found, verifies its signature
-	 *  against the build's public key, installs it and restarts the app. On
-	 *  Windows the NSIS installer closes the app itself.
+	 * Downloads the update the last check found, verifies its signature
+	 * against the build's public key, installs it and restarts the app. On
+	 * Windows the NSIS installer closes the app itself.
 	 */
 	installUpdate: (options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("install_update", undefined, options)),
 	agentSkillStatus: (options?: InvokeOptions) => typedError<AgentSkillStatus, IpcError>(__TAURI_INVOKE("agent_skill_status", undefined, options)),
 	setAgentSkillClient: (client: string, enabled: boolean, options?: InvokeOptions) => typedError<SkillChange, IpcError>(__TAURI_INVOKE("set_agent_skill_client", { client, enabled }, options)),
 	removeAgentSkill: (options?: InvokeOptions) => typedError<SkillChange, IpcError>(__TAURI_INVOKE("remove_agent_skill", undefined, options)),
 	resetAgentSkill: (options?: InvokeOptions) => typedError<SkillChange, IpcError>(__TAURI_INVOKE("reset_agent_skill", undefined, options)),
-	/**  Runs the startup refresh once per app start; later calls answer `None`. */
+	/** Runs the startup refresh once per app start; later calls answer `None`. */
 	refreshAgentSkill: (options?: InvokeOptions) => typedError<AgentSkillNotice | null, IpcError>(__TAURI_INVOKE("refresh_agent_skill", undefined, options)),
 	/**
-	 *  Opens the folder of the bundled skill: the app's resource folder, or
-	 *  (in a build without it) a copy in the data directory's cache.
+	 * Opens the folder of the bundled skill: the app's resource folder, or
+	 * (in a build without it) a copy in the data directory's cache.
 	 */
 	revealAgentSkill: (options?: InvokeOptions) => typedError<null, IpcError>(__TAURI_INVOKE("reveal_agent_skill", undefined, options)),
 	ejectPreview: (args: EjectArgs, options?: InvokeOptions) => typedError<EjectPlanView, IpcError>(__TAURI_INVOKE("eject_preview", { args }, options)),
@@ -406,9 +406,9 @@ export const commands = {
 	newUnmanaged: (options?: InvokeOptions) => typedError<UnmanagedSummary, IpcError>(__TAURI_INVOKE("new_unmanaged", undefined, options)),
 	acknowledgeUnmanaged: (ids: string[], options?: InvokeOptions) => typedError<number, IpcError>(__TAURI_INVOKE("acknowledge_unmanaged", { ids }, options)),
 	/**
-	 *  Copies the diagnostic report to the clipboard from the backend (a web
-	 *  view may refuse `navigator.clipboard` once the report has arrived) and
-	 *  returns it, so the window can show it when copying failed.
+	 * Copies the diagnostic report to the clipboard from the backend (a web
+	 * view may refuse `navigator.clipboard` once the report has arrived) and
+	 * returns it, so the window can show it when copying failed.
 	 */
 	copyDiagnosticReport: (options?: InvokeOptions) => typedError<DiagnosticCopy, IpcError>(__TAURI_INVOKE("copy_diagnostic_report", undefined, options)),
 	firstRunState: (options?: InvokeOptions) => typedError<FirstRunState, IpcError>(__TAURI_INVOKE("first_run_state", undefined, options)),
@@ -422,6 +422,42 @@ export const events = {
 	externalScanProgress: makeEvent<ExternalScanProgress, ExternalScanProgress>("external-scan-progress"),
 	scannerPrepareProgress: makeEvent<ScannerPrepareProgress, ScannerPrepareProgress>("scanner-prepare-progress"),
 	targetsChanged: makeEvent<TargetsChanged, TargetsChanged>("targets-changed"),
+};
+
+/** Built-in Tauri events */
+export const tauriEvents = {
+	/** A window was resized. Payload: the new inner size, in physical pixels. */
+	windowResized: makeEvent<{ width: number; height: number }>("tauri://resize"),
+	/** A window moved. Payload: the new outer position, in physical pixels. */
+	windowMoved: makeEvent<{ x: number; y: number }>("tauri://move"),
+	/** The user requested that a window close. */
+	windowCloseRequested: makeEvent<null>("tauri://close-requested"),
+	/** A window was destroyed. */
+	windowDestroyed: makeEvent<null>("tauri://destroyed"),
+	/** A window gained focus. */
+	windowFocus: makeEvent<null>("tauri://focus"),
+	/** A window lost focus. */
+	windowBlur: makeEvent<null>("tauri://blur"),
+	/** The scale factor of the monitor a window is on changed. Payload: the new scale factor and inner size, in physical pixels. */
+	windowScaleFactorChanged: makeEvent<{ scaleFactor: number; size: { width: number; height: number } }>("tauri://scale-change"),
+	/** The system or window theme changed. */
+	windowThemeChanged: makeEvent<"light" | "dark">("tauri://theme-changed"),
+	/** A window was created. */
+	windowCreated: makeEvent<{ label: string }>("tauri://window-created"),
+	/** A window's event loop was suspended. Mobile only. */
+	windowSuspended: makeEvent<null>("tauri://suspended"),
+	/** A window's event loop was resumed. Mobile only. */
+	windowResumed: makeEvent<null>("tauri://resumed"),
+	/** A webview was created. */
+	webviewCreated: makeEvent<{ label: string }>("tauri://webview-created"),
+	/** The user dragged files onto a window. Payload: the dragged paths and the pointer position. */
+	dragEnter: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-enter"),
+	/** The user is moving dragged files over a window. Payload: the pointer position. */
+	dragOver: makeEvent<{ position: { x: number; y: number } }>("tauri://drag-over"),
+	/** The user dropped files onto a window. Payload: the dropped paths and the pointer position. */
+	dragDrop: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-drop"),
+	/** The drag operation left a window or was cancelled. */
+	dragLeave: makeEvent<null>("tauri://drag-leave"),
 };
 
 /* Constants */
@@ -462,8 +498,8 @@ export type AddressCheck = {
 	outcome: AddressOutcome,
 	/**  The host the check contacts (for `answer_address_check_host`). */
 	host: string,
-	status: number | null,
-	oauth: AddressOAuth | null,
+	status?: number | null,
+	oauth?: AddressOAuth | null,
 	detail: string,
 };
 
@@ -527,7 +563,7 @@ export type AgentSkillState = "current" |
 export type AgentSkillStatus = {
 	bundledVersion: string,
 	/**  `None` when the skill is not in the store. */
-	copy: AgentSkillCopy | null,
+	copy?: AgentSkillCopy | null,
 	/**  Another store skill uses the id `surject`. */
 	taken: boolean,
 	/**  Every client with a skill folder, omp first. */
@@ -551,21 +587,21 @@ export type AgentsCliSkill = {
 	name: string,
 	path: string,
 	isLink: boolean,
-	source: string | null,
-	sourceUrl: string | null,
-	description: string | null,
+	source?: string | null,
+	sourceUrl?: string | null,
+	description?: string | null,
 };
 
 /**  One row of the missing-secret checklist (SPEC 11.9). */
 export type AliasCheck = {
 	alias: string,
-	reference: string | null,
-	source: RefSourceDto | null,
+	reference?: string | null,
+	source?: RefSourceDto | null,
 	status: SecretStatusKind,
 	/**  English detail; never a value. */
-	message: string | null,
+	message?: string | null,
 	/**  For a 1Password reference: whose access the check tested. */
-	checkedAs: CheckedAs | null,
+	checkedAs?: CheckedAs | null,
 	neededBy: NeededBy[],
 	/**
 	 *  Used by a server enabled for at least one client: apply blocks those
@@ -581,12 +617,12 @@ export type AliasEntry = {
 	reference: string,
 	source: RefSourceDto,
 	/**  The shared reference, when this machine overrides it. */
-	storeReference: string | null,
-	description: string | null,
+	storeReference?: string | null,
+	description?: string | null,
 	envName: string,
 	servers: string[],
 	/**  The Windows user variable Surjection set for this alias (#58). */
-	userVariable: string | null,
+	userVariable?: string | null,
 };
 
 /**  The Add dialog's detection result. */
@@ -596,14 +632,14 @@ export type AnalyzedInput = {
 	 *  `url` and `command`: the Form, with a suggested id free in the store
 	 *  and the default clients selected.
 	 */
-	draft: ServerDraft | null,
+	draft?: ServerDraft | null,
 	/**
 	 *  `snippet`: the converted servers, as `convert_snippet` gives them
 	 *  (pasted secrets kept under their token).
 	 */
-	snippet: ConvertedServer[] | null,
-	repository: RepositoryInput | null,
-	folder: FolderInput | null,
+	snippet?: ConvertedServer[] | null,
+	repository?: RepositoryInput | null,
+	folder?: FolderInput | null,
 	/**
 	 *  `url` and `command`: client entries that already run it (offer
 	 *  Import instead).
@@ -636,7 +672,7 @@ export type AppliedFile = {
 	outcome: OutcomeKind,
 	written: boolean,
 	counts: OpCounts,
-	error: IpcError | null,
+	error?: IpcError | null,
 	/**  Entries with a problem or a pending decision. */
 	notes: EntryNote[],
 	warnings: IpcError[],
@@ -645,7 +681,7 @@ export type AppliedFile = {
 	 *  refused the write (`error.code` `read_only_target`, `outcome`
 	 *  `blocked`).
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**  An apply run this machine recorded, newest first. */
@@ -663,7 +699,7 @@ export type AppliedRun = {
 export type AppliedTargetEntry = {
 	client: string,
 	scope: FileScope,
-	projectId: string | null,
+	projectId?: string | null,
 	/**  Under its placeholder root, as recorded. */
 	file: string,
 	counts: OpCounts,
@@ -729,8 +765,8 @@ export type BackgroundScanEvent = {
 	id: string,
 	runId: string,
 	state: BackgroundScanState,
-	result: ExternalScanResult | null,
-	error: IpcError | null,
+	result?: ExternalScanResult | null,
+	error?: IpcError | null,
 };
 
 /**  Where a background scan is. */
@@ -785,41 +821,41 @@ export type CatalogEntry = {
 	ref: string,
 	kind: CatalogEntryKind,
 	name: string,
-	description: string | null,
-	version: string | null,
-	updatedAt: string | null,
+	description?: string | null,
+	version?: string | null,
+	updatedAt?: string | null,
 	deprecated: boolean,
-	statusMessage: string | null,
-	publisher: CatalogPublisher | null,
+	statusMessage?: string | null,
+	publisher?: CatalogPublisher | null,
 	official: boolean,
-	warning: string | null,
-	repository: string | null,
-	website: string | null,
-	license: string | null,
+	warning?: string | null,
+	repository?: string | null,
+	website?: string | null,
+	license?: string | null,
 	transports: string[],
 	packages: CatalogPackage[],
 	remotes: CatalogRemote[],
 	requiredSecrets: string[],
 	pinned: boolean,
-	gitRef: string | null,
-	commit: string | null,
-	path: string | null,
+	gitRef?: string | null,
+	commit?: string | null,
+	path?: string | null,
 	skills: string[],
 	servers: string[],
 	notImported: string[],
-	source: CatalogPluginSource | null,
+	source?: CatalogPluginSource | null,
 	installMcp: boolean,
 	installSkill: boolean,
-	problem: string | null,
+	problem?: string | null,
 	/**  How many times skills.sh counted the skill installed. */
-	installs: number | null,
+	installs?: number | null,
 };
 
 export type CatalogEntryDetail = {
 	entry: CatalogEntry,
 	status: CatalogResultStatus,
-	ageSecs: number | null,
-	error: IpcError | null,
+	ageSecs?: number | null,
+	error?: IpcError | null,
 };
 
 export type CatalogEntryKind = "server" | "skill" | "plugin";
@@ -829,11 +865,11 @@ export type CatalogInfo = {
 	kind: CatalogKind,
 	title: string,
 	url: string,
-	gitRef: string | null,
+	gitRef?: string | null,
 	enabled: boolean,
 	builtin: boolean,
 	official: boolean,
-	attribution: string | null,
+	attribution?: string | null,
 	/**
 	 *  Its host may be contacted (approved, or it contacts none): with
 	 *  online catalogs on, Browse searches it.
@@ -849,17 +885,17 @@ export type CatalogLink = "repository" | "website" | "catalog";
 export type CatalogPackage = {
 	registryType: string,
 	identifier: string,
-	version: string | null,
-	transport: string | null,
+	version?: string | null,
+	transport?: string | null,
 	pinned: boolean,
 };
 
 export type CatalogPluginSource = {
 	kind: CatalogPluginSourceKind,
-	url: string | null,
-	path: string | null,
-	gitRef: string | null,
-	sha: string | null,
+	url?: string | null,
+	path?: string | null,
+	gitRef?: string | null,
+	sha?: string | null,
 };
 
 export type CatalogPluginSourceKind = "relative" | "github" | "url" | "git_subdir" | "npm" | "archive" | "command" | "unknown";
@@ -870,7 +906,7 @@ export type CatalogPublisher = {
 	 *  What the catalog checked ("namespace ownership checked by the
 	 *  registry"); null when it checks nothing.
 	 */
-	checked: string | null,
+	checked?: string | null,
 };
 
 export type CatalogRemote = {
@@ -883,13 +919,13 @@ export type CatalogResultStatus = "fresh" | "cached" | "stale" | "off" | "disabl
 export type CatalogResults = {
 	catalog: string,
 	status: CatalogResultStatus,
-	ageSecs: number | null,
+	ageSecs?: number | null,
 	/**  RFC 3339 (UTC). */
-	fetchedAt: string | null,
-	error: IpcError | null,
+	fetchedAt?: string | null,
+	error?: IpcError | null,
 	entries: CatalogEntry[],
-	nextCursor: string | null,
-	attribution: string | null,
+	nextCursor?: string | null,
+	attribution?: string | null,
 };
 
 export type CatalogsOverview = {
@@ -920,8 +956,8 @@ export type CatalogsOverview = {
  *  the same commit (SPEC 8.7); review mode leaves `apply` empty.
  */
 export type ChangeResult = {
-	commit: string | null,
-	apply: ApplyRun | null,
+	commit?: string | null,
+	apply?: ApplyRun | null,
 	/**
 	 *  What did not follow the commit (a Windows user variable set, but the
 	 *  broadcast failed, #58); empty, and left out, almost always.
@@ -956,13 +992,13 @@ export type ClientPill = {
 	/**  The store enables the server for this client. */
 	selected: boolean,
 	state: PillState,
-	reason: IpcError | null,
+	reason?: IpcError | null,
 	/**
 	 *  This account cannot write the file the entry is (or would be)
 	 *  written to at this scope (SPEC 8.2); a pending change there is
 	 *  `blocked` with `read_only_target`.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**  One client's rendered entry for the Preview tab. */
@@ -976,11 +1012,11 @@ export type ClientPreview = {
 	 *  The entry inside its container, as the client file would hold it,
 	 *  with values written in plain text (`inline`) masked.
 	 */
-	text: string | null,
+	text?: string | null,
 	/**  The delivery mode chosen for references (`env`, `launch`, ...). */
-	delivery: string | null,
+	delivery?: string | null,
 	/**  Why the client cannot get this server. */
-	problem: IpcError | null,
+	problem?: IpcError | null,
 	warnings: IpcError[],
 };
 
@@ -990,9 +1026,9 @@ export type ClientSignIn = {
 	clientName: string,
 	kind: SignInKind,
 	/**  The login command as typed in a terminal (`codex mcp login n8n`). */
-	command: string | null,
+	command?: string | null,
 	steps: string,
-	docsUrl: string | null,
+	docsUrl?: string | null,
 	/**  The command and steps come from the client's documentation. */
 	verified: boolean,
 	/**
@@ -1011,7 +1047,7 @@ export type CommitDetail = {
 	/**  The unified git diff, masked. */
 	raw: string,
 	/**  The files an apply commit touched and their outcomes (SPEC 13.5). */
-	applied: AppliedDetail | null,
+	applied?: AppliedDetail | null,
 };
 
 /**  One server found in a pasted snippet. */
@@ -1023,9 +1059,9 @@ export type ConvertedServer = {
 	 *  The Form view, with `${secret:<alias>}` in place of each literal
 	 *  that may be a secret (`secrets`).
 	 */
-	draft: ServerDraft | null,
+	draft?: ServerDraft | null,
 	/**  Why it cannot be taken as it is (`unsupported_field`, ...). */
-	problem: IpcError | null,
+	problem?: IpcError | null,
 	/**
 	 *  The literals that may be secrets, taken out of the draft, in field
 	 *  order. No value.
@@ -1036,7 +1072,7 @@ export type ConvertedServer = {
 	 *  backend, for `save_pasted_server` (with this server's position);
 	 *  `None` when this server has no value to keep.
 	 */
-	token: string | null,
+	token?: string | null,
 };
 
 export type DataHome = {
@@ -1076,9 +1112,9 @@ export type DiagnosticCopy = {
 export type DiscardResult = {
 	/**  The entities restored to the last applied state. */
 	discarded: string[],
-	commit: string | null,
+	commit?: string | null,
 	/**  The `auto/pre-restore/<ts>` tag, from which a discard is undone. */
-	tag: string | null,
+	tag?: string | null,
 };
 
 /**  A folder the clients know that is not a project here yet. */
@@ -1095,19 +1131,19 @@ export type DiscoveredProject = {
 	 *  The folder's manifest, when it has one (adding binds it); `None`:
 	 *  adding writes a private one, as Init does, without trusting it.
 	 */
-	manifest: FoundManifest | null,
+	manifest?: FoundManifest | null,
 	/**  Why the folder cannot be added. */
-	error: IpcError | null,
+	error?: IpcError | null,
 	/**
 	 *  This account cannot write the folder's private manifest location
 	 *  (SPEC 8.2): adding a folder without a manifest would fail with
 	 *  `read_only_target`; one with a manifest is bound without a write.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 export type DiscoveredProjectsAdded = {
-	commit: string | null,
+	commit?: string | null,
 	added: AddedDiscoveredProject[],
 	failed: NotAddedProject[],
 };
@@ -1130,7 +1166,7 @@ export type EffectiveMatrix = {
 /**  What to hand back. */
 export type EjectArgs = {
 	/**  Only these clients; every client when `None`. */
-	clients: string[] | null,
+	clients?: string[] | null,
 	/**  Keep the Surjection agent skill in client folders (as a copy). */
 	keepAgentSkill: boolean,
 };
@@ -1170,7 +1206,7 @@ export type EjectConflictView = {
 export type EjectEnvView = {
 	name: string,
 	/**  The catalog alias it stands for. */
-	secret: string | null,
+	secret?: string | null,
 	/**  `Client name: entry` labels (the CLI's JSON keeps client ids). */
 	entries: string[],
 };
@@ -1188,10 +1224,10 @@ export type EjectFileView = {
 	file: string,
 	clients: string[],
 	/**  The project id of its project entries; `None` for user files. */
-	project: string | null,
+	project?: string | null,
 	outcome: EjectFileOutcome,
-	readOnly: ReadOnly | null,
-	error: string | null,
+	readOnly?: ReadOnly | null,
+	error?: string | null,
 };
 
 /**  An entry that depends on Surjection but cannot be rewritten: left as is. */
@@ -1215,13 +1251,13 @@ export type EjectManualView = {
 	 *  The variable name was taken by this other secret, so the value is
 	 *  pasted here instead.
 	 */
-	conflictsWith: string | null,
+	conflictsWith?: string | null,
 };
 
 /**  The plan of an eject (preview) or its result (run). */
 export type EjectPlanView = {
 	/**  The run id; `None` for a preview. */
-	ejectId: string | null,
+	ejectId?: string | null,
 	executed: boolean,
 	/**  A file or skill entry failed (read-only ones are blocked, not failed). */
 	failed: boolean,
@@ -1274,8 +1310,8 @@ export type EjectSkillView = {
 	path: string,
 	action: EjectSkillAction,
 	done: boolean,
-	readOnly: ReadOnly | null,
-	error: string | null,
+	readOnly?: ReadOnly | null,
+	error?: string | null,
 };
 
 /**  Surjection is not managing (part of) this machine. */
@@ -1285,9 +1321,9 @@ export type EjectStatusView = {
 	/**  The whole machine was handed back. */
 	all: boolean,
 	/**  The clients handed back (ids); `None` when every client was. */
-	clients: string[] | null,
+	clients?: string[] | null,
 	/**  Their display names, in the same order. */
-	clientNames: string[] | null,
+	clientNames?: string[] | null,
 	/**
 	 *  Owned entries and skill links still held by handed-back clients
 	 *  (blocked or failed): "Finish handing back".
@@ -1300,10 +1336,10 @@ export type EjectStillNeededView = {
 	client: string,
 	clientName: string,
 	/**  The entry; `None` for a whole file or skill folder. */
-	entry: string | null,
+	entry?: string | null,
 	file: string,
 	reason: EjectStillReason,
-	detail: string | null,
+	detail?: string | null,
 };
 
 export type EjectStillReason = 
@@ -1332,19 +1368,19 @@ export type EntityDiff = {
 	change: EntityChangeKind,
 	fields: FieldDiff[],
 	/**  Unified diff of a file that is not TOML (skill files), masked. */
-	text: string | null,
+	text?: string | null,
 };
 
 /**  One entry of a client file that needs attention or changed. */
 export type EntryNote = {
 	/**  The native entry key. */
 	name: string,
-	client: string | null,
-	server: string | null,
+	client?: string | null,
+	server?: string | null,
 	state: EntryStateKind,
 	/**  The entry needs a decision (Overwrite, Import theirs, Skip). */
 	unresolved: boolean,
-	problem: IpcError | null,
+	problem?: IpcError | null,
 };
 
 /**
@@ -1811,21 +1847,21 @@ export type ExternalScanResult = {
 	/**  The version that ran. */
 	version: string,
 	status: ExternalScanStatus,
-	reason: ExternalNotScanned | null,
+	reason?: ExternalNotScanned | null,
 	/**  Meaningful only when `status` is `scanned`. */
 	verdict: ScanVerdict,
 	/**  The scanner did not fully scan the content: never "clean" then. */
 	incomplete: boolean,
 	findings: ScanFinding[],
 	/**  English, one line, no paths or values. */
-	detail: string | null,
+	detail?: string | null,
 	/**  Read from the machine-local result cache: no run happened (M62). */
 	cached: boolean,
 	/**
 	 *  When the run that made it ended (RFC 3339, UTC): set for every
 	 *  result the cache keeps (`scanned`), cached or fresh.
 	 */
-	scannedAt: string | null,
+	scannedAt?: string | null,
 };
 
 /**  A skill's SkillSpector state for its card. */
@@ -1848,9 +1884,9 @@ export type ExternalScannerStatus = {
 	python: string,
 	availability: ScannerAvailability,
 	/**  Ready: the form that runs; needs_prepare: `uvx`; not_available: none. */
-	runtime: ScannerRuntime | null,
+	runtime?: ScannerRuntime | null,
 	/**  Ready only: the version that will run. */
-	version: string | null,
+	version?: string | null,
 	/**  `version == testedVersion` (true unless ready with another version). */
 	versionTested: boolean,
 	enabled: boolean,
@@ -1868,12 +1904,12 @@ export type ExternalScannerStatus = {
 	 *  Ready through uvx or needs_prepare: where that uv comes from;
 	 *  otherwise none.
 	 */
-	uvSource: ScannerUvSource | null,
+	uvSource?: ScannerUvSource | null,
 	/**
 	 *  The version of the uv Surjection installed in its data folder, if any
 	 *  (`remove_private_uv` deletes it).
 	 */
-	privateUv: string | null,
+	privateUv?: string | null,
 	/**
 	 *  Surjection's uv folder exists, installed or not (a leftover of a failed
 	 *  or canceled Set up, or uv's cache): `remove_private_uv` deletes it.
@@ -1894,8 +1930,8 @@ export type ExternalScannerStatus = {
  */
 export type FieldDiff = {
 	field: string,
-	before: string | null,
-	after: string | null,
+	before?: string | null,
+	after?: string | null,
 };
 
 /**
@@ -1903,7 +1939,7 @@ export type FieldDiff = {
  *  and placeholder path as its [`PlannedFile`].
  */
 export type FileRef = {
-	projectId: string | null,
+	projectId?: string | null,
 	scope: FileScope,
 	file: string,
 };
@@ -1911,7 +1947,7 @@ export type FileRef = {
 export type FileRestoreEntry = {
 	file: string,
 	outcome: FileRestoreOutcome,
-	error: IpcError | null,
+	error?: IpcError | null,
 };
 
 export type FileRestoreOutcome = "restored" | "unchanged" | "failed" | "backup_removed";
@@ -1976,17 +2012,17 @@ export type HistoryEntry = {
 	/**  RFC 3339, UTC. */
 	time: string,
 	summary: string,
-	op: string | null,
+	op?: string | null,
 	entities: string[],
 	/**  `system` or `project/<id>`. */
-	scope: string | null,
+	scope?: string | null,
 	/**
 	 *  The machine's label (`desktop`), or the author name of a commit
 	 *  made outside Surjection.
 	 */
 	machine: string,
 	thisMachine: boolean,
-	apply: ApplyMark | null,
+	apply?: ApplyMark | null,
 	/**  Tags on this commit, user tags first. */
 	tags: string[],
 };
@@ -1997,13 +2033,13 @@ export type HistoryFilter = {
 	 *  `server/github`, `secrets`, `project/<id>`: commits naming it or
 	 *  changing its files.
 	 */
-	entity: string | null,
-	limit: number | null,
+	entity?: string | null,
+	limit?: number | null,
 	/**
 	 *  A page after this commit (its full id): the commits older than it,
 	 *  as "Load more" asks for them. `null` starts at the newest.
 	 */
-	before: string | null,
+	before?: string | null,
 };
 
 /**
@@ -2104,7 +2140,7 @@ export type ImportSecret = {
  */
 export type ImportSecretChoice = {
 	name: string,
-	field: string | null,
+	field?: string | null,
 	target: ImportSecretTarget,
 };
 
@@ -2144,16 +2180,16 @@ export type ImportSource = {
 	id: string,
 	client: string,
 	scope: FileScope,
-	projectId: string | null,
+	projectId?: string | null,
 	/**  For a project file: its manifests are trusted on this machine. */
-	trusted: boolean | null,
+	trusted?: boolean | null,
 	/**  Under its placeholder root. */
 	file: string,
 	/**
 	 *  This account cannot write the file (SPEC 8.2): the definition can
 	 *  be imported, but the entry there is never overwritten.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**  One definition of an entry, with every source that has it. */
@@ -2169,9 +2205,9 @@ export type ImportVariant = {
 	 *  The server as it would be stored, `${secret:<alias>}` in place of
 	 *  each literal secret; `None` when it cannot be imported.
 	 */
-	draft: ServerDraft | null,
+	draft?: ServerDraft | null,
 	/**  Why it cannot be imported. */
-	error: IpcError | null,
+	error?: IpcError | null,
 	/**
 	 *  Found in a user file Surjection writes, so importing enables it for
 	 *  those clients. Otherwise (project files only) the import is a
@@ -2195,8 +2231,8 @@ export type ImportedSecret = {
 /**  A store server the folder inherits from the system layer. */
 export type InheritedServer = {
 	id: string,
-	displayName: string | null,
-	transport: TransportKind | null,
+	displayName?: string | null,
+	transport?: TransportKind | null,
 	launch: string,
 };
 
@@ -2237,7 +2273,7 @@ export type LayerRef = {
 	layer: LayerKind,
 	file: string,
 	/**  This account cannot write the file (SPEC 8.2). */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**
@@ -2286,7 +2322,7 @@ export type MapResult = {
 	/**  Aliases that point elsewhere already; left as they are. */
 	kept: string[],
 	/**  The Environment this one replaced. */
-	replaced: string | null,
+	replaced?: string | null,
 	change: ChangeResult,
 };
 
@@ -2305,10 +2341,10 @@ export type MatrixCell = {
 	shadowed: LayerRef[],
 	/**  Other clients that read the winner's file and container. */
 	alsoVisibleTo: string[],
-	status: EntryStateKind | null,
+	status?: EntryStateKind | null,
 	warnings: IpcError[],
 	/**  The winner's native entry as its file writes it, masked. */
-	snippet: string | null,
+	snippet?: string | null,
 };
 
 export type MatrixClient = {
@@ -2332,8 +2368,8 @@ export type McpCheckoutReview = {
 	id: string,
 	/**  The commit the server file names. */
 	commit: string,
-	trust: SourceTrustInfo | null,
-	movedTrust: SourceTrustInfo | null,
+	trust?: SourceTrustInfo | null,
+	movedTrust?: SourceTrustInfo | null,
 	/**  The repository's files and the server's saved launch lines. */
 	scan: ScanResult,
 };
@@ -2347,7 +2383,7 @@ export type McpDraft = {
 	file: string,
 	/**  `registry`, `bundle`, `client:<id>`, `npm`, `python`, `docker`. */
 	converter: string,
-	entry: string | null,
+	entry?: string | null,
 	/**  The editor's Form (no clients chosen yet). */
 	draft: ServerDraft,
 	/**  The exact command line or URL, as saved (the base definition). */
@@ -2376,7 +2412,7 @@ export type McpDraft = {
 	 *  the answer goes back in its `McpDraftPick.trust`. Null: the
 	 *  review's `trust` gates it.
 	 */
-	trust: SourceTrustInfo | null,
+	trust?: SourceTrustInfo | null,
 };
 
 /**  A value the user provides after saving. */
@@ -2386,14 +2422,14 @@ export type McpDraftInput = {
 	 *  `os.<name>.`-prefixed for an override, or `client.<id>.<key>`.
 	 */
 	field: string,
-	description: string | null,
+	description?: string | null,
 	/**
 	 *  The draft holds `${secret:alias}`: set that secret (a passthrough
 	 *  value has no alias: it was left out).
 	 */
 	secret: boolean,
 	required: boolean,
-	alias: string | null,
+	alias?: string | null,
 	/**  The file held a literal value here; it was not kept. */
 	valueDropped: boolean,
 };
@@ -2405,7 +2441,7 @@ export type McpDraftPick = {
 	key: string,
 	draft: ServerDraft,
 	/**  The answer for the draft's own `trust`, when it asks. */
-	trust: TrustGrantArg | null,
+	trust?: TrustGrantArg | null,
 };
 
 /**  A launch field an update changes (values as stored: references only). */
@@ -2415,21 +2451,21 @@ export type McpFieldChange = {
 	 *  `headers.NAME`, each also `os.<name>.`-prefixed.
 	 */
 	field: string,
-	old: string | null,
-	new: string | null,
+	old?: string | null,
+	new?: string | null,
 };
 
 /**  One launch line: the base definition (`os` null) or an OS override. */
 export type McpLaunchLine = {
 	/**  `windows`, `macos`, `linux`; null for the base definition. */
-	os: string | null,
+	os?: string | null,
 	line: string,
 };
 
 /**  A definition the source holds that cannot be drafted. */
 export type McpSkipped = {
 	file: string,
-	entry: string | null,
+	entry?: string | null,
 	problem: IpcError,
 };
 
@@ -2437,20 +2473,20 @@ export type McpSkipped = {
 export type McpSourceInfo = {
 	kind: McpSourceKind,
 	/**  The git URL, userinfo masked. */
-	url: string | null,
+	url?: string | null,
 	/**
 	 *  A local folder under its placeholder root (`~/code/weather`), or
 	 *  `…/<name>` outside the home folder.
 	 */
-	folder: string | null,
+	folder?: string | null,
 	/**  The folder inside the repository. */
-	path: string | null,
-	gitRef: string | null,
-	commit: string | null,
+	path?: string | null,
+	gitRef?: string | null,
+	commit?: string | null,
 	/**  The catalog entry it comes from, `<catalog>/<entry id>` (#26). */
-	catalog: string | null,
+	catalog?: string | null,
 	/**  A registry entry's version. */
-	version: string | null,
+	version?: string | null,
 };
 
 export type McpSourceKind = "git" | "local" | 
@@ -2469,13 +2505,13 @@ export type McpSourceReview = {
 	 */
 	skippedFolders: string[],
 	/**  The trust dialog's view of the source (git sources and folders). */
-	trust: SourceTrustInfo | null,
+	trust?: SourceTrustInfo | null,
 	/**
 	 *  The trust dialog's view of where the host redirected the repository,
 	 *  when that is another source (asked too; `trust` stays the requested
 	 *  source).
 	 */
-	movedTrust: SourceTrustInfo | null,
+	movedTrust?: SourceTrustInfo | null,
 	/**  The folder's files. */
 	scan: ScanResult,
 };
@@ -2495,17 +2531,17 @@ export type McpSourceSaved = {
 export type McpUpdateCheck = {
 	id: string,
 	status: SkillUpdateStatus,
-	current: string | null,
+	current?: string | null,
 	/**
 	 *  The source's commit, or a folder's content hash: pass it back as
 	 *  `latest` to `update_mcp_source_server`.
 	 */
-	latest: string | null,
+	latest?: string | null,
 	changes: McpFieldChange[],
 	/**  Changed files of a checkout. */
 	files: SkillFileChange[],
 	/**  The new command line or URL (the base definition). */
-	launch: string | null,
+	launch?: string | null,
 	/**  Every new launch line, OS overrides included. */
 	launchLines: McpLaunchLine[],
 	runsRepoCode: boolean,
@@ -2519,11 +2555,11 @@ export type McpUpdateCheck = {
 	 *  `review_mcp_checkout` and `restore_mcp_checkout`.
 	 */
 	checkoutOutOfDate: boolean,
-	scan: ScanResult | null,
-	trust: SourceTrustInfo | null,
+	scan?: ScanResult | null,
+	trust?: SourceTrustInfo | null,
 	/**  Where the host redirected the repository, when another source. */
-	movedTrust: SourceTrustInfo | null,
-	error: IpcError | null,
+	movedTrust?: SourceTrustInfo | null,
+	error?: IpcError | null,
 };
 
 /**
@@ -2535,7 +2571,7 @@ export type MergeConflictEntry = {
 	source: string,
 	entity: string,
 	file: string,
-	field: string | null,
+	field?: string | null,
 };
 
 export type MergeKind = "up_to_date" | "fast_forward" | "merged" | "conflicts";
@@ -2546,8 +2582,8 @@ export type MigrationApplied = {
 	/**  `auto/pre-migrate/<ts>`. */
 	tag: string,
 	/**  `None` when nothing was left to migrate. */
-	commit: string | null,
-	postTag: string | null,
+	commit?: string | null,
+	postTag?: string | null,
 	/**  SkillDock's backup repository was cloned into `imports/` now. */
 	backupImported: boolean,
 };
@@ -2581,9 +2617,9 @@ export type MigrationItem = {
 	/**  English detail (paths under placeholders). */
 	detail: string,
 	/**  The error code behind a review or skip. */
-	code: ErrorCode | null,
+	code?: ErrorCode | null,
 	/**  The store id it became. */
-	id: string | null,
+	id?: string | null,
 	offers: MigrationOffer[],
 };
 
@@ -2687,7 +2723,7 @@ export type OpCounts = {
 
 export type OpEnvironmentNames = {
 	/**  `None` below 1Password CLI 2.42.0: the user types the names. */
-	names: string[] | null,
+	names?: string[] | null,
 };
 
 export type OpFeatureDto = "item_read" | "environments" | "environment_listing";
@@ -2729,7 +2765,7 @@ export type PastedSecretChoice = {
 	 *  1Password reference or an environment variable; `None` leaves the
 	 *  alias without a value for now.
 	 */
-	target: ImportSecretTarget | null,
+	target?: ImportSecretTarget | null,
 };
 
 /**  The secrets of a pasted snippet to save with its server. */
@@ -2776,7 +2812,7 @@ export type PickedFolder = {
 	/**  The folder's own name (the default project name). */
 	name: string,
 	/**  `None`: no manifest; the page offers Init (Private preselected). */
-	manifest: FoundManifest | null,
+	manifest?: FoundManifest | null,
 };
 
 /**  A folder picked for a remote or a restore. */
@@ -2784,7 +2820,7 @@ export type PickedRemoteFolder = {
 	token: string,
 	/**  With the home folder as `~`. */
 	path: string,
-	syncTool: SyncTool | null,
+	syncTool?: SyncTool | null,
 };
 
 /**  A picked folder or archive, as the frontend sees it. */
@@ -2824,12 +2860,12 @@ export type PlannedFile = {
 	file: string,
 	clients: string[],
 	scope: FileScope,
-	projectId: string | null,
+	projectId?: string | null,
 	/**
 	 *  The project folder under its placeholder root, for a project or
 	 *  project-local file.
 	 */
-	project: string | null,
+	project?: string | null,
 	counts: OpCounts,
 	/**
 	 *  Unified diff of the file text, with values written `inline` and
@@ -2840,13 +2876,13 @@ export type PlannedFile = {
 	/**  Entries that change, need a decision or are blocked. */
 	entries: PlannedEntry[],
 	/**  The whole file is blocked (`parse_error`, `trust_required`, ...). */
-	problem: IpcError | null,
+	problem?: IpcError | null,
 	warnings: IpcError[],
 	/**
 	 *  This account cannot write the file (SPEC 8.2): entries that would
 	 *  write it are blocked with `read_only_target`.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**
@@ -2874,9 +2910,9 @@ export type ProjectRow = {
 	name: string,
 	/**  The folder under its placeholder root (`~/Code/app`). */
 	path: string,
-	layout: ManifestLayout | null,
+	layout?: ManifestLayout | null,
 	trust: ProjectTrust,
-	error: IpcError | null,
+	error?: IpcError | null,
 	/**  Server names the manifests define. */
 	servers: number,
 	/**  Clients with an entry of this project. */
@@ -2887,7 +2923,7 @@ export type ProjectRow = {
 	 *  The whole project is read only for this account (SPEC 8.2): every
 	 *  manifest and every project client file of the plan.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 	/**
 	 *  Each read-only file of the project, manifests first, for a partly
 	 *  read-only project; empty when none.
@@ -2917,7 +2953,7 @@ export type ProjectScopeInfo = {
 	 *  The whole project is read only for this account (SPEC 8.2), as
 	 *  `ProjectRow::read_only`.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 	/**
 	 *  Manifest layers an edit cannot write; an edit there fails with
 	 *  `read_only_target`.
@@ -2934,16 +2970,16 @@ export type ProjectServerDraft = {
 	layer: ManifestLayerKind,
 	kind: ProjectServerKind,
 	/**  The store server an override starts from. */
-	from: string | null,
+	from?: string | null,
 	/**  Required for a definition; an override may leave it to `from`. */
-	transport: TransportKind | null,
-	command: string | null,
+	transport?: TransportKind | null,
+	command?: string | null,
 	args: string[],
-	url: string | null,
+	url?: string | null,
 	env: KeyValue[],
 	headers: KeyValue[],
 	/**  `None`: the project's defaults; an empty list: no client. */
-	clients: ClientChoice | null,
+	clients?: ClientChoice | null,
 	/**
 	 *  A `project.local.toml` table over the same name in `project.toml`:
 	 *  a partial table, empty fields keep the shared entry's values. Read
@@ -2981,7 +3017,7 @@ export type ProjectServerList = {
 export type ProjectServerRow = {
 	name: string,
 	kind: ProjectServerKind,
-	from: string | null,
+	from?: string | null,
 	/**  The files that define it. */
 	layers: ManifestLayerKind[],
 	/**
@@ -2989,7 +3025,7 @@ export type ProjectServerRow = {
 	 *  the entry, else the shared one.
 	 */
 	editLayer: ManifestLayerKind,
-	transport: TransportKind | null,
+	transport?: TransportKind | null,
 	/**
 	 *  The resolved command and arguments, or URL; references shown,
 	 *  values never.
@@ -3013,7 +3049,7 @@ export type ProjectServerRow = {
 	 *  The entry does not resolve (`unknown_template`, an incomplete
 	 *  definition).
 	 */
-	invalid: IpcError | null,
+	invalid?: IpcError | null,
 };
 
 /**  Trust of a known project's manifests (SPEC 17). */
@@ -3031,9 +3067,9 @@ export type ProjectTrust = "trusted" |
 export type ProviderEntry = {
 	kind: ProviderKindDto,
 	state: ProviderStateDto,
-	version: string | null,
+	version?: string | null,
 	/**  The keyring backend's name ("Windows Credential Manager"). */
-	backend: string | null,
+	backend?: string | null,
 	features: ProviderFeature[],
 };
 
@@ -3060,7 +3096,7 @@ export type PullEntry = {
 	changedSkills: number,
 	/**  Sync tool artifacts skipped and left in place. */
 	artifactsIgnored: number,
-	error: IpcError | null,
+	error?: IpcError | null,
 };
 
 /**
@@ -3068,21 +3104,21 @@ export type PullEntry = {
  *  remote's `main`.
  */
 export type PulledHead = {
-	machineId: string | null,
+	machineId?: string | null,
 	label: string,
-	merge: MergeKind | null,
+	merge?: MergeKind | null,
 	conflicts: number,
 	/**  `remote_incomplete` (objects still on their way) or another failure. */
-	error: IpcError | null,
+	error?: IpcError | null,
 };
 
 export type PushEntry = {
 	remote: string,
 	ok: boolean,
-	head: string | null,
+	head?: string | null,
 	/**  A git push that was rejected pulled first. */
 	pulled: boolean,
-	error: IpcError | null,
+	error?: IpcError | null,
 };
 
 /**
@@ -3139,7 +3175,7 @@ export type ReferenceChanged = {
 	 *  The keyring reference whose entry is gone from this machine now
 	 *  (`keyring://...`), with `clear_keyring`.
 	 */
-	keyringCleared: string | null,
+	keyringCleared?: string | null,
 };
 
 export type RemoteEntry = {
@@ -3150,16 +3186,16 @@ export type RemoteEntry = {
 	 *  credentials masked.
 	 */
 	location: string,
-	mode: FolderModeDto | null,
-	auth: GitAuthDto | null,
-	username: string | null,
+	mode?: FolderModeDto | null,
+	auth?: GitAuthDto | null,
+	username?: string | null,
 	/**  `manual`, `on-commit` or `interval:15m`. */
-	push: string | null,
-	pull: string | null,
+	push?: string | null,
+	pull?: string | null,
 	/**  `auth = token`: whether the keyring holds the token. */
-	tokenStored: boolean | null,
+	tokenStored?: boolean | null,
 	/**  The folder lies inside a sync tool's folder. */
-	syncTool: SyncTool | null,
+	syncTool?: SyncTool | null,
 	status: RemoteStatusDto,
 };
 
@@ -3178,9 +3214,9 @@ export type RemoteMachine = {
 	os: string,
 	/**  RFC 3339, UTC. */
 	pushedAt: string,
-	head: string | null,
+	head?: string | null,
 	/**  The head commit's subject (repo-per-machine pushes). */
-	subject: string | null,
+	subject?: string | null,
 	thisMachine: boolean,
 };
 
@@ -3190,17 +3226,17 @@ export type RemoteMachine = {
  */
 export type RemoteStatusDto = {
 	/**  Folder remotes: whether the folder is there now; `None` for git. */
-	reachable: boolean | null,
-	pushedAt: string | null,
-	pulledAt: string | null,
+	reachable?: boolean | null,
+	pushedAt?: string | null,
+	pulledAt?: string | null,
 	/**  `None`: never pushed from this machine (or unknown). */
-	ahead: number | null,
+	ahead?: number | null,
 	/**
 	 *  Other machines' commits this store lacks; `None`: unknown (a git
 	 *  remote never fetched).
 	 */
-	behind: number | null,
-	lastError: LastError | null,
+	behind?: number | null,
+	lastError?: LastError | null,
 };
 
 export type RemotesOverview = {
@@ -3257,23 +3293,23 @@ export type ResolverDetail = {
 	/**  The file under its placeholder root. */
 	file: string,
 	/**  The project folder under its placeholder root, for a project file. */
-	project: string | null,
+	project?: string | null,
 	client: string,
 	name: string,
-	server: string | null,
+	server?: string | null,
 	state: EntryStateKind,
 	/**
 	 *  The entry as Surjection last wrote it; `None` when it was never
 	 *  written (a collision) or cannot be recovered.
 	 */
-	lastWritten: string | null,
+	lastWritten?: string | null,
 	/**  The entry in the file now; `None` when it was deleted. */
-	current: string | null,
+	current?: string | null,
 	/**  The entry the store wants; `None` when it is no longer desired. */
-	desired: string | null,
+	desired?: string | null,
 	/**  The actions this state allows, the default first. */
 	actions: ResolveAction[],
-	problem: IpcError | null,
+	problem?: IpcError | null,
 	/**
 	 *  Keyed hash of what is shown (state, file entry, desired entry);
 	 *  `resolve_entry` sends it back and is refused (`entry_changed`) when
@@ -3294,11 +3330,11 @@ export type RestoreFromResult = {
 	kind: RestoreFromKind,
 	/**  `label (machine id)` of the source machine, or the folder's name. */
 	from: string,
-	merge: MergeKind | null,
+	merge?: MergeKind | null,
 	conflicts: number,
-	tag: string | null,
-	head: string | null,
-	apply: ApplyRun | null,
+	tag?: string | null,
+	head?: string | null,
+	apply?: ApplyRun | null,
 };
 
 export type RestoreListing = {
@@ -3332,8 +3368,8 @@ export type RestorePreview = {
 
 export type RestoreResult = {
 	/**  The `auto/pre-restore/<ts>` tag; `None` when nothing changed. */
-	tag: string | null,
-	commit: string | null,
+	tag?: string | null,
+	commit?: string | null,
 	files: string[],
 	/**  Manifests written back (`<P>/.surjection/...`). */
 	manifests: string[],
@@ -3357,9 +3393,9 @@ export type ReviewedFile = {
 	path: string,
 	change: ManifestChangeKind,
 	/**  The file now (masked); for a new file the whole review. */
-	content: string | null,
+	content?: string | null,
 	/**  Unified diff from the trusted content (masked), for a changed file. */
-	diff: string | null,
+	diff?: string | null,
 };
 
 export type RunSignIn = {
@@ -3377,15 +3413,15 @@ export type ScanFinding = {
 	 *  Relative to the skill (or repository) root; `null` for a command
 	 *  line.
 	 */
-	file: string | null,
-	line: number | null,
+	file?: string | null,
+	line?: number | null,
 	/**  English; the frontend may localize by `rule`. */
 	message: string,
 	/**
 	 *  The matched text, shortened, secret-shaped tokens masked, invisible
 	 *  characters spelled out.
 	 */
-	excerpt: string | null,
+	excerpt?: string | null,
 };
 
 /**  A scan's verdict and findings. */
@@ -3423,8 +3459,8 @@ export type ScannerAvailability = "ready" | "needs_prepare" | "not_available";
  */
 export type ScannerPrepareProgress = {
 	line: string,
-	received: number | null,
-	total: number | null,
+	received?: number | null,
+	total?: number | null,
 };
 
 /**  How SkillSpector runs. */
@@ -3452,9 +3488,9 @@ export type SecretsOverview = {
 	/**  Aliases servers use that no catalog defines. */
 	undefined: string[],
 	/**  `[onepassword] environment`. */
-	environment: string | null,
+	environment?: string | null,
 	/**  `[onepassword] account`. */
-	opAccount: string | null,
+	opAccount?: string | null,
 	serviceAccountSet: boolean,
 	/**  Windows: aliases can be set as user variables (#58). */
 	userEnvSupported: boolean,
@@ -3465,8 +3501,8 @@ export type ServerDetail = {
 	 *  The Form view; `None` when the file does not load (see `invalid`),
 	 *  so only the TOML tab can fix it.
 	 */
-	draft: ServerDraft | null,
-	invalid: IpcError | null,
+	draft?: ServerDraft | null,
+	invalid?: IpcError | null,
 	/**  `store/servers/<id>.toml` as it is. */
 	toml: string,
 };
@@ -3477,17 +3513,17 @@ export type ServerDetail = {
  */
 export type ServerDraft = {
 	id: string,
-	displayName: string | null,
-	description: string | null,
+	displayName?: string | null,
+	description?: string | null,
 	transport: TransportKind,
-	command: string | null,
+	command?: string | null,
 	args: string[],
-	url: string | null,
-	cwd: string | null,
+	url?: string | null,
+	cwd?: string | null,
 	env: KeyValue[],
 	headers: KeyValue[],
 	clients: ClientChoice,
-	delivery: DeliveryKind | null,
+	delivery?: DeliveryKind | null,
 	toolsAllow: string[],
 	toolsDeny: string[],
 };
@@ -3503,15 +3539,15 @@ export type ServerList = {
 /**  One row of the MCP page. */
 export type ServerRow = {
 	id: string,
-	displayName: string | null,
-	description: string | null,
-	transport: TransportKind | null,
+	displayName?: string | null,
+	description?: string | null,
+	transport?: TransportKind | null,
 	/**
 	 *  Command and arguments, or the URL, as stored: references are shown,
 	 *  values never.
 	 */
 	launch: string,
-	origin: string | null,
+	origin?: string | null,
 	tags: string[],
 	clients: ClientChoice,
 	/**  One pill per client the page lists, in [`ServerList::clients`] order. */
@@ -3522,7 +3558,7 @@ export type ServerRow = {
 	 *  The server file does not load; the row offers only Edit (TOML) and
 	 *  Delete.
 	 */
-	invalid: IpcError | null,
+	invalid?: IpcError | null,
 };
 
 /**  How a client signs in. */
@@ -3548,7 +3584,7 @@ export type SkillAdoptChoice = {
 
 /**  What an adopt did: one store commit, then the folders. */
 export type SkillAdoptResult = {
-	commit: string | null,
+	commit?: string | null,
 	/**  Store skills the action added. */
 	added: string[],
 	/**  Store skills that held the content already. */
@@ -3565,16 +3601,16 @@ export type SkillAdoptedFolder = {
 	name: string,
 	path: string,
 	/**  The store skill it went (or would go) into. */
-	skillId: string | null,
+	skillId?: string | null,
 	status: SkillFolderStatus,
 	/**  Where the folder went, under its placeholder root. */
-	trash: string | null,
-	error: IpcError | null,
+	trash?: string | null,
+	error?: IpcError | null,
 };
 
 /**  A store change and the client folders that followed. */
 export type SkillChange = {
-	commit: string | null,
+	commit?: string | null,
 	links: SkillSync,
 };
 
@@ -3588,7 +3624,7 @@ export type SkillClient = {
 	 *  scope (or create it; SPEC 8.2): links and copies there are
 	 *  `read_only_target`.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**  Class of a client skill folder entry (SPEC 12.5). */
@@ -3598,9 +3634,9 @@ export type SkillExternalScanStatus = {
 	id: string,
 	state: ExternalScanState,
 	/**  The background run, while queued or scanning. */
-	runId: string | null,
+	runId?: string | null,
 	/**  The remembered result (`cached`, with `scannedAt`), if any. */
-	result: ExternalScanResult | null,
+	result?: ExternalScanResult | null,
 };
 
 export type SkillFileChange = {
@@ -3618,8 +3654,8 @@ export type SkillFileChangeKind = "added" | "modified" | "removed";
  */
 export type SkillFileDiff = {
 	path: string,
-	before: string | null,
-	after: string | null,
+	before?: string | null,
+	after?: string | null,
 	/**  Either side is not UTF-8 text (or too large to show). */
 	binary: boolean,
 };
@@ -3634,7 +3670,7 @@ export type SkillFileEntry = {
 export type SkillFileText = {
 	path: string,
 	/**  `None` for a binary or very large file. */
-	text: string | null,
+	text?: string | null,
 	bytes: number,
 };
 
@@ -3656,10 +3692,10 @@ export type SkillFolderStatus =
 export type SkillInfo = {
 	id: string,
 	name: string,
-	description: string | null,
+	description?: string | null,
 	fields: FrontmatterField[],
 	tags: string[],
-	source: SkillSourceInfo | null,
+	source?: SkillSourceInfo | null,
 	/**  User scope: `enable.clients` is `all-detected`. */
 	allDetected: boolean,
 	/**
@@ -3702,42 +3738,42 @@ export type SkillInstallReview = {
 	 *  folder or archive. An untrusted source needs the dialog's answer in
 	 *  `install_reviewed_skill`.
 	 */
-	trust: SourceTrustInfo | null,
+	trust?: SourceTrustInfo | null,
 	/**
 	 *  The trust dialog's view of the repository the host redirected the
 	 *  URL to, when it moved to another repository; `null` otherwise. It
 	 *  needs its own answer (`movedTrust` in `install_reviewed_skill`)
 	 *  unless it is trusted: `trust`'s answer never carries over.
 	 */
-	movedTrust: SourceTrustInfo | null,
+	movedTrust?: SourceTrustInfo | null,
 };
 
 /**  An install (or import, or vendoring) into the store. */
 export type SkillInstalled = {
 	id: string,
 	name: string,
-	commit: string | null,
-	sourceCommit: string | null,
+	commit?: string | null,
+	sourceCommit?: string | null,
 	/**  The id the name asked for, when it was taken (confirmed). */
-	renamedFrom: string | null,
-	links: SkillSync | null,
+	renamedFrom?: string | null,
+	links?: SkillSync | null,
 	warnings: IpcError[],
 	/**  The built-in scan of what was installed. */
 	scan: ScanResult,
 	/**  The external scan (SkillSpector) the install was gated on. */
-	external: ExternalScanResult | null,
+	external?: ExternalScanResult | null,
 	/**
 	 *  The run id of the background SkillSpector scan this install queued
 	 *  ("Install now; SkillSpector checks in the background", M62).
 	 */
-	backgroundScan: string | null,
+	backgroundScan?: string | null,
 };
 
 /**  An entry Surjection owns in a client skill folder. */
 export type SkillLinkInfo = {
 	client: string,
 	scope: FileScope,
-	projectId: string | null,
+	projectId?: string | null,
 	path: string,
 	method: SkillLinkMethod,
 };
@@ -3749,19 +3785,19 @@ export type SkillLinkMethod = "junction" | "symlink" | "copy";
 export type SkillLinkNote = {
 	client: string,
 	scope: FileScope,
-	projectId: string | null,
+	projectId?: string | null,
 	skillId: string,
 	path: string,
 	method: SkillLinkMethod,
 	status: SkillLinkStatus,
 	/**  Where a colliding link points. */
-	foundTarget: string | null,
-	error: IpcError | null,
+	foundTarget?: string | null,
+	error?: IpcError | null,
 	/**
 	 *  The entry was not made or removed: this account cannot write there
 	 *  (`status` `blocked`, `error.code` `read_only_target`).
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**  What happened to one client folder entry (SPEC 12.2). */
@@ -3771,10 +3807,10 @@ export type SkillLinkStatus = "created" | "adopted" | "unchanged" | "updated" | 
 export type SkillList = {
 	skills: SkillInfo[],
 	clients: SkillClient[],
-	project: SkillProject | null,
-	agentsCli: AgentsCliList | null,
+	project?: SkillProject | null,
+	agentsCli?: AgentsCliList | null,
 	/**  The store's skills pass 500 MB together. */
-	sizeWarning: IpcError | null,
+	sizeWarning?: IpcError | null,
 };
 
 /**  How a skill reaches client folders at user scope (SPEC 12.2). */
@@ -3804,7 +3840,7 @@ export type SkillProject = {
 	 *  The whole project is read only for this account (SPEC 8.2), as
 	 *  `ProjectRow::read_only`.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**
@@ -3814,12 +3850,12 @@ export type SkillProject = {
 export type SkillReviewSource = {
 	kind: SkillOrigin,
 	/**  Git URL, userinfo masked. */
-	url: string | null,
+	url?: string | null,
 	/**  The skill folder inside the repository. */
-	path: string | null,
-	gitRef: string | null,
+	path?: string | null,
+	gitRef?: string | null,
 	/**  The commit that would be installed. */
-	commit: string | null,
+	commit?: string | null,
 };
 
 /**
@@ -3834,11 +3870,11 @@ export type SkillScope = { kind: "user" } | { kind: "project"; id: string };
  */
 export type SkillSourceInfo = {
 	kind: SkillOrigin,
-	url: string | null,
+	url?: string | null,
 	/**  The skill folder inside the repository. */
-	path: string | null,
-	gitRef: string | null,
-	commit: string | null,
+	path?: string | null,
+	gitRef?: string | null,
+	commit?: string | null,
 };
 
 /**  What the local install picks in the OS dialog. */
@@ -3859,25 +3895,25 @@ export type SkillSync = {
 export type SkillUpdateCheck = {
 	id: string,
 	status: SkillUpdateStatus,
-	current: string | null,
-	latest: string | null,
+	current?: string | null,
+	latest?: string | null,
 	changes: SkillFileChange[],
-	error: IpcError | null,
+	error?: IpcError | null,
 	/**  The built-in scan of the new content, when an update is available. */
-	scan: ScanResult | null,
+	scan?: ScanResult | null,
 	/**
 	 *  The trust check of a git skill's source (#24), with what changed
 	 *  about it (force-push, moved); `null` for other skills. An untrusted
 	 *  source needs the dialog's answer in `update_skill`.
 	 */
-	trust: SourceTrustInfo | null,
+	trust?: SourceTrustInfo | null,
 	/**
 	 *  The trust check of the repository the source moved to, when the
 	 *  host redirected it to another repository; `null` otherwise. It
 	 *  needs its own answer (`movedTrust` in `update_skill`) unless it is
 	 *  trusted; the update then moves the skill's URL there.
 	 */
-	movedTrust: SourceTrustInfo | null,
+	movedTrust?: SourceTrustInfo | null,
 };
 
 export type SkillUpdateStatus = "up_to_date" | "available" | "not_tracked" | "source_unreachable" | 
@@ -3892,15 +3928,15 @@ export type SkillUpdateStatus = "up_to_date" | "available" | "not_tracked" | "so
 /**  What an update did. */
 export type SkillUpdated = {
 	id: string,
-	from: string | null,
+	from?: string | null,
 	to: string,
-	commit: string | null,
+	commit?: string | null,
 	changes: SkillFileChange[],
 	links: SkillSync,
 	/**  The built-in scan of the new content. */
 	scan: ScanResult,
 	/**  The external scan (SkillSpector) the update was gated on. */
-	external: ExternalScanResult | null,
+	external?: ExternalScanResult | null,
 };
 
 export type SourceAskReason = "first_time" | "not_trusted" | "lapsed";
@@ -3908,7 +3944,7 @@ export type SourceAskReason = "first_time" | "not_trusted" | "lapsed";
 /**  What changed about a source since its last fetch. */
 export type SourceChange = {
 	kind: SourceLapseReason,
-	detail: string | null,
+	detail?: string | null,
 };
 
 export type SourceDecidedVia = "app" | "cli-prompt" | "cli-flag" | "cli-command";
@@ -3920,7 +3956,7 @@ export type SourceLapse = {
 	reason: SourceLapseReason,
 	at: string,
 	/**  `moved`: where the repository moved to. */
-	detail: string | null,
+	detail?: string | null,
 };
 
 export type SourceLapseReason = "history_rewritten" | "moved";
@@ -3933,9 +3969,9 @@ export type SourceRecordInfo = {
 	scope: SourceScope,
 	decision: SourceDecisionKind,
 	decidedAt: string,
-	via: SourceDecidedVia | null,
-	machine: string | null,
-	lapse: SourceLapse | null,
+	via?: SourceDecidedVia | null,
+	machine?: string | null,
+	lapse?: SourceLapse | null,
 	official: boolean,
 };
 
@@ -3958,7 +3994,7 @@ export type SourceTrustInfo = {
 	state: SourceTrustState,
 	installedSkills: string[],
 	/**  Set by update checks and install reviews. */
-	change: SourceChange | null,
+	change?: SourceChange | null,
 	/**
 	 *  Fetched over plain `http://` or `git://`: unencrypted, so anyone on
 	 *  the network path can change what arrives.
@@ -3967,7 +4003,7 @@ export type SourceTrustInfo = {
 };
 
 /**  Where the store's decisions leave a source. */
-export type SourceTrustState = { kind: "trusted"; scope: SourceScope; display: string; decidedAt: string } | { kind: "blocked"; scope: SourceScope; display: string; decidedAt: string } | { kind: "ask"; reason: SourceAskReason; lapse: SourceLapse | null };
+export type SourceTrustState = { kind: "trusted"; scope: SourceScope; display: string; decidedAt: string } | { kind: "blocked"; scope: SourceScope; display: string; decidedAt: string } | { kind: "ask"; reason: SourceAskReason; lapse?: SourceLapse | null };
 
 /**
  *  A sync tool whose folder holds a folder remote: supported, since each
@@ -3979,9 +4015,9 @@ export type TagEntry = {
 	name: string,
 	kind: TagKindDto,
 	commit: string,
-	message: string | null,
+	message?: string | null,
 	/**  RFC 3339, UTC. */
-	time: string | null,
+	time?: string | null,
 };
 
 export type TagKindDto = "user" | "auto";
@@ -4001,7 +4037,7 @@ export type ToolFile = {
 	 *  This account cannot write the file, or create it in its folder
 	 *  (SPEC 8.2). Not [`ToolInfo::read_only`], which is about the client.
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**  One client on the Tools page. */
@@ -4039,7 +4075,7 @@ export type ToolInfo = {
 	 *  Where to get the client, from [`HOMEPAGES`]; opened by
 	 *  `open_tool_homepage` with the client id.
 	 */
-	homepage: string | null,
+	homepage?: string | null,
 };
 
 /**  One client's skill folder in the page's scope. */
@@ -4050,17 +4086,17 @@ export type ToolSkillDir = {
 	exists: boolean,
 	entries: ToolSkillEntry[],
 	/**  This account cannot write the folder, or create it (SPEC 8.2). */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 export type ToolSkillEntry = {
 	name: string,
 	path: string,
 	class: SkillEntryClass,
-	linkTarget: string | null,
+	linkTarget?: string | null,
 	/**  The store skill of a managed entry. */
-	skillId: string | null,
-	description: string | null,
+	skillId?: string | null,
+	description?: string | null,
 };
 
 export type TransportKind = "stdio" | "http" | "sse";
@@ -4099,7 +4135,7 @@ export type UndoResult = {
 	restored: string[],
 	/**  The `auto/pre-rollback/<ts>` tag. */
 	tag: string,
-	commit: string | null,
+	commit?: string | null,
 	apply: ApplyRun,
 	/**
 	 *  Client files (placeholder paths) whose content from before the run
@@ -4122,7 +4158,7 @@ export type UnmanagedEntry = {
 export type UnmanagedGroup = {
 	client: string,
 	scope: FileScope,
-	projectId: string | null,
+	projectId?: string | null,
 	/**  Under their placeholder roots. */
 	files: string[],
 	entries: UnmanagedEntry[],
@@ -4130,7 +4166,7 @@ export type UnmanagedGroup = {
 	 *  Every file of the group is read only for this account (the kind of
 	 *  the first; SPEC 8.2).
 	 */
-	readOnly: ReadOnly | null,
+	readOnly?: ReadOnly | null,
 };
 
 /**  Unmanaged folders of one name, grouped by content. */
@@ -4167,7 +4203,7 @@ export type UnmanagedSkillVariant = {
 	folders: UnmanagedSkillFolder[],
 	/**  The store skill of this name holds this content. */
 	inStore: boolean,
-	description: string | null,
+	description?: string | null,
 	bytes: number,
 };
 
@@ -4191,7 +4227,7 @@ export type UnmanagedSummary = {
 export type UnpushedChanges = {
 	remote: string,
 	/**  Commits the remote lacks; `None` when unknown (never pushed). */
-	ahead: number | null,
+	ahead?: number | null,
 	/**
 	 *  From where HEAD and the remote's copy part to HEAD; empty when
 	 *  that is unknown.
@@ -4204,7 +4240,7 @@ export type UpdateOffer = {
 	version: string,
 	currentVersion: string,
 	/**  Release notes from the update feed, if any. */
-	notes: string | null,
+	notes?: string | null,
 };
 
 /**  What Settings > Updates shows. */
@@ -4228,7 +4264,7 @@ export type UserVariableRemoved = {
 	servers: string[],
 	broadcastFailed: boolean,
 	/**  The commit pointing the alias at the keyring (`moved_to_keyring`). */
-	change: ChangeResult | null,
+	change?: ChangeResult | null,
 };
 
 /**  What "Set as user variable" did. Never the value. */

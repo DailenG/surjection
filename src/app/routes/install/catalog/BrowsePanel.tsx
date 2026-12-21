@@ -503,7 +503,7 @@ function ResultCard({ entry, onOpen, onOpenSite, ambiguous }: ResultCardProps) {
           publisher,
           entry.version ? t("catalog.versionShort", { version: entry.version }) : null,
           pinningText(entry),
-          entry.installs === null ? null : installsText(entry.installs),
+          entry.installs == null ? null : installsText(entry.installs),
           entry.updatedAt ? t("catalog.updated", { date: formatDate(entry.updatedAt) }) : null,
         ]
           .filter(Boolean)

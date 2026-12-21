@@ -167,7 +167,7 @@ export function McpSourceUpdate({ serverId, name }: McpSourceUpdateProps) {
             }
             try {
               const result = unwrap(
-                await commands.updateMcpSourceServer(serverId, check.latest, answer.trust, answer.movedTrust, allowDangerous),
+                await commands.updateMcpSourceServer(serverId, check.latest ?? null, answer.trust, answer.movedTrust, allowDangerous),
               );
               changeNotice(result, t("mcp.sourceUpdate.updated", { name }));
               setReviewing(false);
@@ -268,10 +268,10 @@ export function McpSourceUpdateDialog({ check, name, onUpdate, onClose }: McpSou
                   <tr key={change.field}>
                     <th scope="row"><code>{change.field}</code></th>
                     <td className="mcp-update-diff__old">
-                      {change.old === null ? <em>{t("mcp.sourceUpdate.unset")}</em> : <code>{formatPlaceholderPathsIn(change.old)}</code>}
+                      {change.old == null ? <em>{t("mcp.sourceUpdate.unset")}</em> : <code>{formatPlaceholderPathsIn(change.old)}</code>}
                     </td>
                     <td className="mcp-update-diff__new">
-                      {change.new === null ? <em>{t("mcp.sourceUpdate.unset")}</em> : <code>{formatPlaceholderPathsIn(change.new)}</code>}
+                      {change.new == null ? <em>{t("mcp.sourceUpdate.unset")}</em> : <code>{formatPlaceholderPathsIn(change.new)}</code>}
                     </td>
                   </tr>
                 ))}

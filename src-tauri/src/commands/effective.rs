@@ -188,7 +188,6 @@ pub fn matrix(core: &Core, id: &str) -> CmdResult<EffectiveMatrix> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn effective_matrix(
     state: tauri::State<'_, AppState>,
     project_id: String,
