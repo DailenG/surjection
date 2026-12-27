@@ -852,8 +852,9 @@ A `pyproject.toml` without `[project.scripts]` still gives a server when
 its `[project]` dependencies name an MCP SDK (`mcp` or `fastmcp`) and a
 script in the folder creates a server with it and starts it. The files are
 only read, never run. Scripts in test, example and documentation folders, in
-hidden folders and in a subfolder with its own `pyproject.toml` (use
-`--path`) are left out; several scripts are proposed one by one. The script
+hidden folders and in a subfolder with its own `pyproject.toml` (name it
+with `--path`, or in `--from` for a local folder) are left out; several
+scripts are proposed one by one. The script
 runs from Surjection's copy of the repository, or from your folder:
 `uv run --frozen --no-dev --project <folder> <folder>/server.py`
 (`--frozen` only when there is a `uv.lock`). uv creates the environment

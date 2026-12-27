@@ -19,6 +19,7 @@ const SDKS: [&str; 2] = ["mcp", "fastmcp"];
 /// started on streams the script opens itself (`stdio_server`).
 const HIGH_LEVEL: [&str; 2] = ["FastMCP", "MCPServer"];
 const LOW_LEVEL: &str = "Server";
+const STDIO_HELPER: &str = "stdio_server";
 /// Folders whose scripts are not the project's server.
 const OTHER_FOLDERS: [&str; 15] = [
     "test",
@@ -45,6 +46,8 @@ static FROM_IMPORT: LazyLock<Regex> = LazyLock::new(|| {
 });
 static CALL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"([A-Za-z_][\w.]*)\s*\(").expect("a valid pattern"));
+static NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[A-Za-z_]\w*").expect("a valid pattern"));
 static MAIN_GUARD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^if\b.*\b__name__\b").expect("a valid pattern"));
 static FUNCTION: LazyLock<Regex> =
@@ -266,7 +269,8 @@ fn functions<'a>(lines: &[Line<'a>]) -> Vec<(&'a str, Range<usize>)> {
 
 /// Whether a failure of the import on line `at` does not stop the script:
 /// it is in a `try` whose own `except` takes an import error, in such an
-/// `except` (the other way is tried first), or only for type checkers.
+/// `except` as the second way to import the same module, or only for type
+/// checkers.
 fn is_protected(lines: &[Line<'_>], at: usize) -> bool {
     let takes_import_error = |line: &str| {
         line.strip_prefix("except").is_some_and(|what| {
@@ -294,14 +298,57 @@ fn is_protected(lines: &[Line<'_>], at: usize) -> bool {
                 .map(|line| (line.indent(), line.code.trim()))
                 .take_while(|(at, code)| *at == indent && code.starts_with("except"))
                 .any(|(_, code)| takes_import_error(code));
+        let for_types = code
+            .strip_prefix("if ")
+            .and_then(|test| test.strip_suffix(':'))
+            .is_some_and(|test| last_part(test.trim()) == "TYPE_CHECKING");
         if handled
-            || takes_import_error(code)
-            || (code.starts_with("if ") && code.contains("TYPE_CHECKING"))
+            || for_types
+            || (takes_import_error(code) && is_second_way(&lines[..outer], indent, &lines[at]))
         {
             return true;
         }
     }
     false
+}
+
+/// Whether the `try` (at `indent`) that ends with `before` imports by its
+/// plain name the module that `import` takes from the package.
+fn is_second_way(before: &[Line<'_>], indent: usize, import: &Line<'_>) -> bool {
+    let wanted = imported_modules(import);
+    before
+        .iter()
+        .rev()
+        .filter(|line| !line.is_blank())
+        .take_while(|line| line.indent() > indent)
+        .filter(|line| {
+            FROM_IMPORT
+                .captures(line.code)
+                .is_none_or(|found| found[1].is_empty())
+        })
+        .any(|line| {
+            imported_modules(line)
+                .iter()
+                .any(|name| wanted.contains(name))
+        })
+}
+
+/// The top-level modules an import line names: `tools` for `import tools`,
+/// `from tools import x`, `from .tools import x` and `from . import tools`.
+fn imported_modules<'a>(line: &Line<'a>) -> Vec<&'a str> {
+    let names = |list: &'a str| imported(list).map(|(name, _)| first_part(name)).collect();
+    if let Some(found) = FROM_IMPORT.captures(line.code) {
+        let part = |index: usize| found.get(index).map_or("", |m| m.as_str());
+        if part(2).is_empty() {
+            names(part(3))
+        } else {
+            vec![first_part(part(2))]
+        }
+    } else if let Some(found) = IMPORT.captures(line.code) {
+        names(found.get(1).map_or("", |m| m.as_str()))
+    } else {
+        Vec::new()
+    }
 }
 
 fn first_part(dotted: &str) -> &str {
@@ -330,6 +377,8 @@ struct Imports<'a> {
     /// Names bound to the SDK's high-level and low-level server classes.
     high: BTreeSet<&'a str>,
     low: BTreeSet<&'a str>,
+    /// Names bound to the helper that opens the stdio streams.
+    stdio: BTreeSet<&'a str>,
     /// Names bound to an SDK module.
     modules: BTreeSet<&'a str>,
     /// Top-level names of every other absolute import that must work
@@ -355,6 +404,8 @@ impl<'a> Imports<'a> {
                             imports.high.insert(bound);
                         } else if name == LOW_LEVEL {
                             imports.low.insert(bound);
+                        } else if name == STDIO_HELPER {
+                            imports.stdio.insert(bound);
                         } else {
                             imports.modules.insert(bound);
                         }
@@ -428,7 +479,7 @@ fn server_names<'a>(
     names
 }
 
-/// What a script does with a server.
+/// What a script does with a server when it is run.
 #[derive(Default)]
 struct Evidence {
     high: bool,
@@ -437,12 +488,17 @@ struct Evidence {
     stdio: bool,
     /// Started over HTTP.
     http: bool,
-    /// The lines that start it.
-    starts: BTreeSet<usize>,
 }
 
 impl Evidence {
-    fn read(lines: &[Line<'_>], imports: &Imports<'_>, servers: &BTreeSet<&str>) -> Self {
+    /// A server may be created anywhere; only a start on a `reachable`
+    /// line counts.
+    fn read(
+        lines: &[Line<'_>],
+        imports: &Imports<'_>,
+        servers: &BTreeSet<&str>,
+        reachable: &[bool],
+    ) -> Self {
         let mut seen = Self::default();
         for (at, line) in lines.iter().enumerate() {
             for call in CALL.captures_iter(line.code) {
@@ -452,6 +508,9 @@ impl Evidence {
                 let callee = callee.as_str();
                 seen.high |= imports.is_high(callee);
                 seen.low |= imports.is_low(callee);
+                if !reachable[at] {
+                    continue;
+                }
                 let receiver = callee.rsplit('.').nth(1).unwrap_or_default();
                 let http = match last_part(callee) {
                     "run" if receiver == "uvicorn" => true,
@@ -459,7 +518,8 @@ impl Evidence {
                         transport(&line.source[whole.end()..]).is_some_and(|name| name != "stdio")
                     }
                     // A low-level server runs on the streams it is given.
-                    "run_stdio_async" | "stdio_server" => false,
+                    "run_stdio_async" | STDIO_HELPER => false,
+                    _ if imports.stdio.contains(callee) => false,
                     "run_http_async"
                     | "run_sse_async"
                     | "run_streamable_http_async"
@@ -469,45 +529,48 @@ impl Evidence {
                 };
                 seen.http |= http;
                 seen.stdio |= !http;
-                seen.starts.insert(at);
             }
         }
         seen
     }
 }
 
-/// Whether running the file starts the server: it has a `__main__` block,
-/// or a statement outside any function starts it, itself or through
-/// functions of the file.
-fn starts_as_script(
-    lines: &[Line<'_>],
-    functions: &[(&str, Range<usize>)],
-    starts: &BTreeSet<usize>,
-) -> bool {
-    let mut starters: BTreeSet<&str> = BTreeSet::new();
-    let calls_one = |at: usize, starters: &BTreeSet<&str>| {
-        starts.contains(&at)
-            || CALL
-                .captures_iter(lines[at].code)
-                .any(|call| starters.contains(last_part(&call[1])))
-    };
-    loop {
-        let found: Vec<&str> = functions
-            .iter()
-            .filter(|(name, body)| {
-                !starters.contains(name) && body.clone().any(|at| calls_one(at, &starters))
-            })
-            .map(|(name, _)| *name)
-            .collect();
-        if found.is_empty() {
-            break;
-        }
-        starters.extend(found);
+/// The lines that running the file can reach: every line outside a
+/// function, and the functions named from there (called, or handed to a
+/// runner such as `anyio.run(main)`). In a file with a `__main__` block
+/// also the decorated ones: a command line library calls them.
+fn reachable_lines(lines: &[Line<'_>], functions: &[(&str, Range<usize>)]) -> Vec<bool> {
+    let mut reachable = vec![true; lines.len()];
+    for (_, body) in functions {
+        reachable[body.clone()].fill(false);
     }
-    lines.iter().enumerate().any(|(at, line)| {
-        MAIN_GUARD.is_match(line.code)
-            || (line.indent() == 0 && !FUNCTION.is_match(line.code) && calls_one(at, &starters))
-    })
+    let is_main = lines.iter().any(|line| MAIN_GUARD.is_match(line.code));
+    let is_decorated = |def: usize| {
+        lines[..def]
+            .iter()
+            .rfind(|line| !line.is_blank())
+            .is_some_and(|line| line.code.trim_start().starts_with('@'))
+    };
+    let mut names: BTreeSet<&str> = BTreeSet::new();
+    let mut open: Vec<usize> = (0..lines.len()).filter(|&at| reachable[at]).collect();
+    let mut entered = vec![false; functions.len()];
+    let mut first = true;
+    while first || !open.is_empty() {
+        for at in open.drain(..) {
+            names.extend(NAME.find_iter(lines[at].code).map(|name| name.as_str()));
+        }
+        for (index, (name, body)) in functions.iter().enumerate() {
+            if !entered[index]
+                && (names.contains(name) || (first && is_main && is_decorated(body.start)))
+            {
+                entered[index] = true;
+                reachable[body.clone()].fill(true);
+                open.extend(body.clone());
+            }
+        }
+        first = false;
+    }
+    reachable
 }
 
 /// The transport a `run(` call names literally, from its arguments on.
@@ -529,11 +592,9 @@ fn inspect(
     let imports = Imports::read(&lines);
     let functions = functions(&lines);
     let servers = server_names(&lines, &imports, &functions);
-    let seen = Evidence::read(&lines, &imports, &servers);
-    if !(seen.high || seen.low)
-        || !(seen.stdio || seen.http)
-        || !starts_as_script(&lines, &functions, &seen.starts)
-    {
+    let reachable = reachable_lines(&lines, &functions);
+    let seen = Evidence::read(&lines, &imports, &servers, &reachable);
+    if !(seen.high || seen.low) || !(seen.stdio || seen.http) {
         return None;
     }
     let problem = if !seen.stdio {
@@ -607,6 +668,11 @@ mod tests {
              async def main():\n    async with stdio_server() as (r, w):\n        await s.run(r, w)\n\
              asyncio.run(main())\n"
                 .to_owned(),
+            "from mcp.server import Server\nfrom mcp.server.stdio import stdio_server as streams\n\
+             import anyio\ns = Server('x')\nasync def main():\n    async with streams() as (r, w):\n        await s.run(r, w)\n\
+             anyio.run(main)\n"
+                .to_owned(),
+            format!("import typer\n{HIGH}app = typer.Typer()\n@app.command()\ndef start():\n    mcp.run()\n\n{GUARD}app()\n"),
             // Started through functions of any name, held by other names.
             format!("{HIGH}def go():\n    mcp.run()\n\ndef start_server():\n    go()\n\nstart_server()\n"),
             "from fastmcp import FastMCP\ndef create() -> FastMCP:\n    return FastMCP('x')\n\
@@ -671,6 +737,22 @@ mod tests {
         let other_error =
             format!("try:\n    from .tools import t\nexcept ValueError:\n    pass\n{HIGH}{run}");
         assert!(problem(&other_error).contains("relative"));
+        let at_run_time = format!("if not TYPE_CHECKING:\n    from .tools import t\n{HIGH}{run}");
+        assert!(problem(&at_run_time).contains("relative"));
+        // The second way to the same module, and a handler of another one.
+        let second = format!(
+            "try:\n    import tools\nexcept ImportError:\n    from . import tools\n{HIGH}{run}"
+        );
+        assert_eq!(one(&second), Some(None));
+        let of_another = format!(
+            "try:\n    import uvloop\nexcept ImportError:\n    from .tools import t\n{HIGH}{run}"
+        );
+        assert!(problem(&of_another).contains("relative"));
+        // Only the start that runs decides the transport.
+        let http = format!(
+            "{HIGH}def over_stdio():\n    mcp.run()\n\ndef over_http():\n    mcp.run(transport='http')\n\nover_http()\n"
+        );
+        assert!(problem(&http).contains("HTTP only"));
     }
 
     #[test]
