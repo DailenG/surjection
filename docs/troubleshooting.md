@@ -301,6 +301,12 @@ limit itself, so applies and `restore --files` work in deep folders. Some
 clients and tools may not; keep project folders reasonably shallow if a
 client fails to read its files.
 
+The Git repositories Surjection keeps are limited: the path of the store's
+`.git` folder, or of a folder remote's `store.git`, can have at most 168
+characters (192 up to 1.7.1). A longer one fails with `git_error`, "path too
+long". Move the data folder (`--home`) or the folder remote to a shorter
+path.
+
 ### "This data folder was written by a newer Surjection"
 
 Every command fails with `unsupported_schema`, and the app shows only this
