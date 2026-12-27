@@ -572,11 +572,12 @@ looked for and, for a Node or Python project, what is missing:
   is not installed, inline script metadata, or HTTP only).
 - `no_pyproject`: a Python project without a `pyproject.toml`.
 
-If the server is in a subfolder, name it with `--path` (**Folder in the
-repository**). If the project gives a command that starts a stdio server, add
-it with `surject server add <ID> -- <COMMAND>...`. If the server is HTTP
-only, start it as the project describes and add its address with
-`surject server add <ID> --url <URL>`.
+If the server is in a subfolder of a Git repository, name it with `--path`
+(**Folder in the repository**); for a local folder, give the subfolder
+itself to `--from` (**Choose folder…**). If the project gives a command that
+starts a stdio server, add it with `surject server add <ID> --
+<COMMAND>...`. If the server is HTTP only, start it as the project describes
+and add its address with `surject server add <ID> --url <URL>`.
 
 ### `surject server update` or **Check for update** says `source_unreachable`
 

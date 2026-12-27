@@ -1958,7 +1958,9 @@ fn drop_untracked(
         return Ok(());
     }
     let git = git_path(sx)?;
-    let output = run_git(sx, &git, folder, &["ls-files", "-z"].map(OsStr::new))?;
+    // Paths relative to `folder`.
+    let args = ["ls-tree", "-r", "-z", "--name-only", "HEAD"].map(OsStr::new);
+    let output = run_git(sx, &git, folder, &args)?;
     if output.success {
         let tracked: BTreeSet<&str> = output.stdout.split('\0').collect();
         changes.retain(|c| c.kind != ChangeKind::Removed || tracked.contains(c.path.as_str()));

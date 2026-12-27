@@ -19,11 +19,11 @@ command keeps working.
 - **From Git or folder** and `surject server add --from` now propose Python
   MCP servers that declare no `[project.scripts]` (for example
   `NaC-L/tern-mcp`): when `pyproject.toml` depends on `mcp` or `fastmcp`,
-  each script that creates a server and starts it is proposed as
+  each script that creates a server and starts it over stdio is proposed as
   `uv run --no-dev --project <folder> <folder>/<script>`, with `--frozen`
   when there is a `uv.lock`. It runs from Surjection's copy of the
   repository at the reviewed commit, or from your folder. Nothing is run to
-  find it.
+  find it. The user guide lists what is left out.
 
 ### Changed
 
