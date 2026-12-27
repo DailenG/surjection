@@ -28,7 +28,7 @@ clap_complete = "4"
 ctrlc = { version = "3", features = ["termination"] }
 dirs = "6"
 getrandom = "0.4"
-git2 = { version = "0.21", default-features = false, features = ["vendored-libgit2"] }
+git2 = { version = "0.22", default-features = false, features = ["vendored-libgit2"] }
 hmac = "0.13"
 insta = { version = "1", default-features = false }
 # JSON5 files are read with this (SPEC 7.2); writes go through the JSONC

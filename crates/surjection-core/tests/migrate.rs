@@ -52,7 +52,10 @@ fn skilldock(fx: &Fx) -> PathBuf {
 /// with a fixed signature so the commit id does not depend on the clock.
 fn git_repo(dir: &Path, origin: Option<&str>) -> String {
     let mut options = git2::RepositoryInitOptions::new();
-    options.initial_head("main").external_template(false);
+    options
+        .initial_head("main")
+        .unwrap()
+        .external_template(false);
     let repo = git2::Repository::init_opts(dir, &options).unwrap();
     if let Some(url) = origin {
         repo.remote("origin", url).unwrap();

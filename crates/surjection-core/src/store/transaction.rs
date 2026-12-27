@@ -362,7 +362,9 @@ impl Store<'_> {
             .include_untracked(true)
             .recurse_untracked_dirs(true)
             .include_ignored(false)
-            .exclude_submodules(true);
+            .exclude_submodules(true)
+            // A read: never takes the index lock a transaction needs.
+            .update_index(false);
         let statuses = self.repo.statuses(Some(&mut options)).map_err(git_error)?;
         let mut files: Vec<String> = statuses
             .iter()
