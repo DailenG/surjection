@@ -6,6 +6,7 @@
 //! docstring is no evidence.
 
 use std::collections::BTreeSet;
+use std::ops::Range;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -36,22 +37,26 @@ const OTHER_FOLDERS: [&str; 15] = [
     "fixtures",
     "site-packages",
 ];
-/// Receivers whose `run` starts something else than an MCP server.
-const OTHER_RUNNERS: [&str; 6] = ["asyncio", "anyio", "trio", "subprocess", "uvicorn", "loop"];
 
 static IMPORT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(\s*)import\s+(.+)$").expect("a valid pattern"));
+    LazyLock::new(|| Regex::new(r"^\s*import\s+(.+)$").expect("a valid pattern"));
 static FROM_IMPORT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(\s*)from\s+(\.*)\s*([\w.]*)\s+import\s+(.+)$").expect("a valid pattern")
+    Regex::new(r"^\s*from\s+(\.*)\s*([\w.]*)\s+import\s+(.+)$").expect("a valid pattern")
 });
 static CALL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"([A-Za-z_][\w.]*)\s*\(").expect("a valid pattern"));
 static MAIN_GUARD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^if\b.*\b__name__\b").expect("a valid pattern"));
-static TOP_LEVEL_START: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?:\w+\.)*(?:run|run_async|run_stdio_async|main|cli|serve)\s*\(")
+static FUNCTION: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\s*(?:async\s+)?def\s+(\w+)").expect("a valid pattern"));
+/// `target = callee(`, with an optional annotation.
+static ASSIGNED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^\s*([\w.]+)\s*(?::[^=]+)?=\s*(?:await\s+)?([A-Za-z_][\w.]*)\s*\(")
         .expect("a valid pattern")
 });
+/// `name: Type`, as in a parameter.
+static ANNOTATED: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\w+)\s*:\s*([A-Za-z_][\w.]*)").expect("a valid pattern"));
 static TRANSPORT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"^\s*(?:transport\s*=\s*)?["']([\w-]+)["']|,\s*transport\s*=\s*["']([\w-]+)["']"#)
         .expect("a valid pattern")
@@ -234,6 +239,71 @@ fn logical_lines<'a>(source: &'a str, code: &'a str) -> Vec<Line<'a>> {
         .collect()
 }
 
+impl Line<'_> {
+    fn indent(&self) -> usize {
+        self.code.len() - self.code.trim_start().len()
+    }
+
+    fn is_blank(&self) -> bool {
+        self.code.trim().is_empty()
+    }
+}
+
+/// Each function with the lines from its `def` to its end.
+fn functions<'a>(lines: &[Line<'a>]) -> Vec<(&'a str, Range<usize>)> {
+    lines
+        .iter()
+        .enumerate()
+        .filter_map(|(at, line)| {
+            let name = FUNCTION.captures(line.code)?.get(1)?.as_str();
+            let end = (at + 1..lines.len())
+                .find(|&next| !lines[next].is_blank() && lines[next].indent() <= line.indent())
+                .unwrap_or(lines.len());
+            Some((name, at..end))
+        })
+        .collect()
+}
+
+/// Whether a failure of the import on line `at` does not stop the script:
+/// it is in a `try` whose own `except` takes an import error, in such an
+/// `except` (the other way is tried first), or only for type checkers.
+fn is_protected(lines: &[Line<'_>], at: usize) -> bool {
+    let takes_import_error = |line: &str| {
+        line.strip_prefix("except").is_some_and(|what| {
+            what.trim_start().starts_with(':')
+                || ["ImportError", "ModuleNotFoundError", "Exception"]
+                    .iter()
+                    .any(|error| what.contains(error))
+        })
+    };
+    let mut indent = lines[at].indent();
+    for outer in (0..at).rev() {
+        let line = &lines[outer];
+        if line.is_blank() || line.indent() >= indent {
+            continue;
+        }
+        indent = line.indent();
+        let code = line.code.trim();
+        if FUNCTION.is_match(code) {
+            return false;
+        }
+        let handled = code == "try:"
+            && lines[at..]
+                .iter()
+                .filter(|line| !line.is_blank() && line.indent() <= indent)
+                .map(|line| (line.indent(), line.code.trim()))
+                .take_while(|(at, code)| *at == indent && code.starts_with("except"))
+                .any(|(_, code)| takes_import_error(code));
+        if handled
+            || takes_import_error(code)
+            || (code.starts_with("if ") && code.contains("TYPE_CHECKING"))
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn first_part(dotted: &str) -> &str {
     dotted.split('.').next().unwrap_or(dotted)
 }
@@ -262,25 +332,24 @@ struct Imports<'a> {
     low: BTreeSet<&'a str>,
     /// Names bound to an SDK module.
     modules: BTreeSet<&'a str>,
-    /// Top-level names of every other absolute import; the flag is
-    /// whether it is unconditional (not indented).
-    others: Vec<(&'a str, bool)>,
-    /// `Some(unconditional)` when it has relative imports.
-    relative: Option<bool>,
+    /// Top-level names of every other absolute import that must work
+    /// ([`is_protected`]).
+    others: Vec<&'a str>,
+    /// A relative import that must work.
+    relative: bool,
 }
 
 impl<'a> Imports<'a> {
     fn read(lines: &[Line<'a>]) -> Self {
         let mut imports = Self::default();
-        for line in lines {
+        for (at, line) in lines.iter().enumerate() {
             if let Some(found) = FROM_IMPORT.captures(line.code) {
-                let whole = |index: usize| found.get(index).map_or("", |m| m.as_str());
-                let unconditional = whole(1).is_empty();
-                let module = whole(3);
-                if !whole(2).is_empty() {
-                    imports.relative = Some(imports.relative.unwrap_or(false) || unconditional);
+                let part = |index: usize| found.get(index).map_or("", |m| m.as_str());
+                let module = part(2);
+                if !part(1).is_empty() {
+                    imports.relative |= !is_protected(lines, at);
                 } else if SDKS.contains(&first_part(module)) {
-                    for (name, alias) in imported(whole(4)) {
+                    for (name, alias) in imported(part(3)) {
                         let bound = alias.unwrap_or(name);
                         if HIGH_LEVEL.contains(&name) {
                             imports.high.insert(bound);
@@ -290,22 +359,73 @@ impl<'a> Imports<'a> {
                             imports.modules.insert(bound);
                         }
                     }
-                } else {
-                    imports.others.push((first_part(module), unconditional));
+                } else if !is_protected(lines, at) {
+                    imports.others.push(first_part(module));
                 }
             } else if let Some(found) = IMPORT.captures(line.code) {
-                let unconditional = found[1].is_empty();
-                for (name, alias) in imported(found.get(2).map_or("", |m| m.as_str())) {
+                for (name, alias) in imported(found.get(1).map_or("", |m| m.as_str())) {
                     if SDKS.contains(&first_part(name)) {
                         imports.modules.insert(alias.unwrap_or(first_part(name)));
-                    } else {
-                        imports.others.push((first_part(name), unconditional));
+                    } else if !is_protected(lines, at) {
+                        imports.others.push(first_part(name));
                     }
                 }
             }
         }
         imports
     }
+
+    /// Whether `callee` is a high-level server class (or a constructor
+    /// method of one).
+    fn is_high(&self, callee: &str) -> bool {
+        self.high.contains(first_part(callee))
+            || (self.is_of_module(callee) && HIGH_LEVEL.contains(&last_part(callee)))
+    }
+
+    fn is_low(&self, callee: &str) -> bool {
+        self.low.contains(first_part(callee))
+            || (self.is_of_module(callee) && last_part(callee) == LOW_LEVEL)
+    }
+
+    fn is_of_module(&self, callee: &str) -> bool {
+        callee.contains('.') && self.modules.contains(first_part(callee))
+    }
+}
+
+/// The names that hold a high-level server: assigned from its class or
+/// from a function here that creates one, or annotated with the class. For
+/// an attribute (`self.mcp`) its last part.
+fn server_names<'a>(
+    lines: &[Line<'a>],
+    imports: &Imports<'_>,
+    functions: &[(&'a str, Range<usize>)],
+) -> BTreeSet<&'a str> {
+    let creates = |line: &Line<'_>| {
+        CALL.captures_iter(line.code)
+            .any(|call| imports.is_high(&call[1]))
+    };
+    let factories: BTreeSet<&str> = functions
+        .iter()
+        .filter(|(_, body)| lines[body.clone()].iter().any(creates))
+        .map(|(name, _)| *name)
+        .collect();
+    let mut names = BTreeSet::new();
+    for line in lines {
+        if let Some(found) = ASSIGNED.captures(line.code)
+            && (imports.is_high(&found[2]) || factories.contains(last_part(&found[2])))
+            && let Some(target) = found.get(1)
+        {
+            names.insert(last_part(target.as_str()));
+        }
+        for found in ANNOTATED.captures_iter(line.code) {
+            if imports.is_high(&found[2])
+                && let Some(name) = found.get(1)
+            {
+                names.insert(name.as_str());
+            }
+        }
+    }
+    names
 }
 
 /// What a script does with a server.
@@ -317,51 +437,77 @@ struct Evidence {
     stdio: bool,
     /// Started over HTTP.
     http: bool,
+    /// The lines that start it.
+    starts: BTreeSet<usize>,
 }
 
 impl Evidence {
-    fn read(lines: &[Line<'_>], imports: &Imports<'_>) -> Self {
+    fn read(lines: &[Line<'_>], imports: &Imports<'_>, servers: &BTreeSet<&str>) -> Self {
         let mut seen = Self::default();
-        let mut runs_stdio = false;
-        let mut opens_stdio = false;
-        for line in lines {
+        for (at, line) in lines.iter().enumerate() {
             for call in CALL.captures_iter(line.code) {
                 let (Some(whole), Some(callee)) = (call.get(0), call.get(1)) else {
                     continue;
                 };
                 let callee = callee.as_str();
-                let (first, last) = (first_part(callee), last_part(callee));
-                let of_module = imports.modules.contains(first) && callee.contains('.');
-                seen.high |=
-                    imports.high.contains(first) || (of_module && HIGH_LEVEL.contains(&last));
-                seen.low |= imports.low.contains(first) || (of_module && last == LOW_LEVEL);
-                opens_stdio |= last == "stdio_server";
-                match last {
-                    "run" | "run_async" => {
-                        let receiver = callee.rsplit('.').nth(1).unwrap_or_default();
-                        if receiver == "uvicorn" {
-                            seen.http = true;
-                        } else if !receiver.is_empty() && !OTHER_RUNNERS.contains(&receiver) {
-                            let http = transport(&line.source[whole.end()..])
-                                .is_some_and(|name| name != "stdio");
-                            seen.http |= http;
-                            runs_stdio |= !http;
-                        }
+                seen.high |= imports.is_high(callee);
+                seen.low |= imports.is_low(callee);
+                let receiver = callee.rsplit('.').nth(1).unwrap_or_default();
+                let http = match last_part(callee) {
+                    "run" if receiver == "uvicorn" => true,
+                    "run" | "run_async" if servers.contains(receiver) => {
+                        transport(&line.source[whole.end()..]).is_some_and(|name| name != "stdio")
                     }
-                    "run_stdio_async" => runs_stdio = true,
+                    // A low-level server runs on the streams it is given.
+                    "run_stdio_async" | "stdio_server" => false,
                     "run_http_async"
                     | "run_sse_async"
                     | "run_streamable_http_async"
                     | "SseServerTransport"
-                    | "StreamableHTTPSessionManager" => seen.http = true,
-                    _ => {}
-                }
+                    | "StreamableHTTPSessionManager" => true,
+                    _ => continue,
+                };
+                seen.http |= http;
+                seen.stdio |= !http;
+                seen.starts.insert(at);
             }
         }
-        // A low-level server runs on the streams it is given.
-        seen.stdio = opens_stdio || (seen.high && runs_stdio);
         seen
     }
+}
+
+/// Whether running the file starts the server: it has a `__main__` block,
+/// or a statement outside any function starts it, itself or through
+/// functions of the file.
+fn starts_as_script(
+    lines: &[Line<'_>],
+    functions: &[(&str, Range<usize>)],
+    starts: &BTreeSet<usize>,
+) -> bool {
+    let mut starters: BTreeSet<&str> = BTreeSet::new();
+    let calls_one = |at: usize, starters: &BTreeSet<&str>| {
+        starts.contains(&at)
+            || CALL
+                .captures_iter(lines[at].code)
+                .any(|call| starters.contains(last_part(&call[1])))
+    };
+    loop {
+        let found: Vec<&str> = functions
+            .iter()
+            .filter(|(name, body)| {
+                !starters.contains(name) && body.clone().any(|at| calls_one(at, &starters))
+            })
+            .map(|(name, _)| *name)
+            .collect();
+        if found.is_empty() {
+            break;
+        }
+        starters.extend(found);
+    }
+    lines.iter().enumerate().any(|(at, line)| {
+        MAIN_GUARD.is_match(line.code)
+            || (line.indent() == 0 && !FUNCTION.is_match(line.code) && calls_one(at, &starters))
+    })
 }
 
 /// The transport a `run(` call names literally, from its arguments on.
@@ -381,36 +527,27 @@ fn inspect(
     let code = blank(source);
     let lines = logical_lines(source, &code);
     let imports = Imports::read(&lines);
-    let seen = Evidence::read(&lines, &imports);
-    let starts_as_script = lines
-        .iter()
-        .any(|line| MAIN_GUARD.is_match(line.code) || TOP_LEVEL_START.is_match(line.code));
-    if !(seen.high || seen.low) || !(seen.stdio || seen.http) || !starts_as_script {
+    let functions = functions(&lines);
+    let servers = server_names(&lines, &imports, &functions);
+    let seen = Evidence::read(&lines, &imports, &servers);
+    if !(seen.high || seen.low)
+        || !(seen.stdio || seen.http)
+        || !starts_as_script(&lines, &functions, &seen.starts)
+    {
         return None;
     }
-    // `try: from .x import y`, `except ImportError: from x import y`: made
-    // to run both ways.
-    let has_fallback = lines.iter().any(|line| {
-        let line = line.code.trim_start();
-        line.starts_with("except")
-            && (line.contains("ImportError") || line.contains("ModuleNotFoundError"))
-    });
     let problem = if !seen.stdio {
         Some("it serves over HTTP only, not stdio".to_owned())
     } else if INLINE_METADATA.is_match(source) {
         Some("it lists its own dependencies (inline script metadata)".to_owned())
-    } else if imports
-        .relative
-        .is_some_and(|always| always || !has_fallback)
-    {
+    } else if imports.relative {
         Some("it uses relative imports, so it only runs as part of its package".to_owned())
     } else {
         imports
             .others
             .iter()
-            .filter(|(_, unconditional)| *unconditional || !has_fallback)
-            .find(|(name, _)| !installs_itself(doc) && only_elsewhere(files, path, name))
-            .map(|(name, _)| {
+            .find(|name| !installs_itself(doc) && only_elsewhere(files, path, name))
+            .map(|name| {
                 format!("it imports {name} from another folder, and the project is not installed")
             })
     };
@@ -470,6 +607,13 @@ mod tests {
              async def main():\n    async with stdio_server() as (r, w):\n        await s.run(r, w)\n\
              asyncio.run(main())\n"
                 .to_owned(),
+            // Started through functions of any name, held by other names.
+            format!("{HIGH}def go():\n    mcp.run()\n\ndef start_server():\n    go()\n\nstart_server()\n"),
+            "from fastmcp import FastMCP\ndef create() -> FastMCP:\n    return FastMCP('x')\n\
+             server = create()\nserver.run()\n"
+                .to_owned(),
+            format!("{HIGH}def serve(server: FastMCP) -> None:\n    server.run()\n\nserve(mcp)\n"),
+            format!("{HIGH}class App:\n    def __init__(self):\n        self.srv = FastMCP('y')\n    def start(self):\n        self.srv.run()\n\nApp().start()\n"),
         ] {
             assert_eq!(one(&source), Some(None), "{source}");
         }
@@ -485,6 +629,10 @@ mod tests {
             format!("# {}\nimport mcp\nmain()\n", HIGH.replace('\n', "\n# ")),
             "import mcp\nfrom uvicorn import Server\nServer(c).run()\n".to_owned(),
             format!("{HIGH}def main():\n    mcp.run()\n"),
+            format!("{HIGH}def main():\n    mcp.run()\n\ndef other():\n    pass\n\nother()\n"),
+            format!(
+                "{HIGH}class Worker:\n    def run(self):\n        pass\n\nworker = Worker()\nworker.run()\n"
+            ),
         ] {
             assert_eq!(one(&source), None, "{source}");
         }
@@ -512,6 +660,17 @@ mod tests {
             "try:\n    from .tools import t\nexcept ImportError:\n    from tools import t\n{HIGH}{run}"
         );
         assert_eq!(one(&both), Some(None));
+        let typing = format!("if TYPE_CHECKING:\n    from .tools import T\n{HIGH}{run}");
+        assert_eq!(one(&typing), Some(None));
+        // A handler of another import protects nothing.
+        let unrelated = format!(
+            "try:\n    import uvloop\nexcept ImportError:\n    uvloop = None\n{HIGH}\
+             def main():\n    from .tools import t\n    mcp.run()\n\nmain()\n"
+        );
+        assert!(problem(&unrelated).contains("relative"));
+        let other_error =
+            format!("try:\n    from .tools import t\nexcept ValueError:\n    pass\n{HIGH}{run}");
+        assert!(problem(&other_error).contains("relative"));
     }
 
     #[test]

@@ -715,6 +715,24 @@ fn a_python_script_in_a_folder_runs_there_and_a_lock_uv_wrote_is_no_change() {
     launch_leftovers(&fx, &folder);
     let check = mcp_source::check_update(&store, &sx, "acme-panes").unwrap();
     assert_eq!(check.status, UpdateStatus::UpToDate, "{:?}", check.changes);
+
+    // `--frozen` written into a committed config is a change.
+    let config = |args: &str| {
+        format!(r#"{{ "mcpServers": {{ "notes": {{ "command": "uv", "args": [{args}] }} }} }}"#)
+    };
+    let own = folder_with_config(&fx, &config(r#""run", "server.py""#));
+    let request = ResolveRequest::new(Source::Local(own.clone()));
+    let mut resolved = mcp_source::resolve(Some(&store), &sx, &request).unwrap();
+    let picks = [pick(&resolved, ".mcp.json#notes")];
+    mcp_source::save(&store, &sx, &fx.ax(), &mut resolved, &picks, &once()).unwrap();
+    folder_with_config(&fx, &config(r#""run", "--frozen", "server.py""#));
+    let check = mcp_source::check_update(&store, &sx, "notes").unwrap();
+    assert_eq!(check.status, UpdateStatus::Available);
+}
+
+/// `~/code/configured` with this `.mcp.json`.
+fn folder_with_config(fx: &Fx, config: &str) -> PathBuf {
+    folder(fx, "configured", &[(".mcp.json", config)])
 }
 
 /// A local folder `~/code/<name>` holding `files`.
