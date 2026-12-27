@@ -252,6 +252,22 @@ pub enum ErrorCode {
     /// A server added from a local folder on another machine (#5): the
     /// folder is that machine's, so the entry is blocked here.
     FolderOnOtherMachine,
+    /// A source's `package.json` has no `bin`: it names no command that
+    /// starts a server.
+    NoPackageBin,
+    /// A source is a Python project without a `pyproject.toml`; uv cannot
+    /// launch it as a project.
+    NoPyproject,
+    /// A source's `pyproject.toml` has no `[project.scripts]`, and its
+    /// dependencies name no MCP SDK.
+    NoMcpDependency,
+    /// A source's Python project depends on an MCP SDK, but no script
+    /// outside tests and examples creates an MCP server and starts it.
+    NoServerScript,
+    /// A Python script of a source is an MCP server, but running the
+    /// script does not give a stdio server (it needs its package installed,
+    /// lists its own dependencies, or serves over HTTP only).
+    ScriptNotLaunchable,
     /// Online catalogs are off on this machine (#26): nothing was
     /// contacted. The user turns them on (Install > Browse, or
     /// `surject catalog online on`).
@@ -367,6 +383,11 @@ impl ErrorCode {
             ErrorCode::ScanBlocked => "scan_blocked",
             ErrorCode::CheckoutOutOfDate => "checkout_out_of_date",
             ErrorCode::FolderOnOtherMachine => "folder_on_other_machine",
+            ErrorCode::NoPackageBin => "no_package_bin",
+            ErrorCode::NoPyproject => "no_pyproject",
+            ErrorCode::NoMcpDependency => "no_mcp_dependency",
+            ErrorCode::NoServerScript => "no_server_script",
+            ErrorCode::ScriptNotLaunchable => "script_not_launchable",
             ErrorCode::CatalogsOff => "catalogs_off",
             ErrorCode::CatalogHostWaiting => "catalog_host_waiting",
             ErrorCode::CatalogUnreachable => "catalog_unreachable",

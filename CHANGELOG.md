@@ -14,12 +14,36 @@ command keeps working.
 
 ## [Unreleased]
 
+### Added
+
+- **From Git or folder** and `surject server add --from` now propose Python
+  MCP servers that declare no `[project.scripts]` (for example
+  `NaC-L/tern-mcp`): when `pyproject.toml` depends on `mcp` or `fastmcp`,
+  each script that creates a server and starts it is proposed as
+  `uv run --no-dev --project <folder> <folder>/<script>`, with `--frozen`
+  when there is a `uv.lock`. It runs from Surjection's copy of the
+  repository at the reviewed commit, or from your folder. Nothing is run to
+  find it.
+
 ### Changed
 
+- When a repository or folder gives no server, the app and the command line
+  say what was looked for and what a Python or Node project is missing.
+  `--dry-run` used to print only the source.
 - The built-in Git library is now libgit2 2.0 (git2 0.22). On Windows it
   opens repositories only up to a path of 168 characters (192 before), which
   matters only for a data folder or folder remote in a very deep folder; see
   "Long paths on Windows" in the troubleshooting guide.
+
+### Fixed
+
+- `surject server add` ignored `--dry-run` (and the other `--from` options)
+  when a command or `--url` was given without `--from`: it saved the server
+  and wrote the client configs. These combinations are now a usage error
+  and write nothing.
+- An update check of a server that runs from Surjection's copy of its
+  repository no longer reports files that launching the server left there
+  (such as a `uv.lock` the repository doesn't have) as a change.
 
 ## [1.7.1] - 2026-12-21
 

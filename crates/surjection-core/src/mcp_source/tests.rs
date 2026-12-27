@@ -332,6 +332,129 @@ fn python_and_docker_packages_are_pinned() {
     );
 }
 
+const SCRIPTLESS: &str = "[project]\nname = \"panes\"\ndescription = \"Lists panes\"\n\
+    dependencies = [\"mcp==2.3.0\"]\n[tool.uv]\npackage = false\n";
+const SERVER_PY: &str = "from mcp.server.mcpserver import MCPServer\nmcp = MCPServer(\"x\")\n\
+    if __name__ == \"__main__\":\n    mcp.run()\n";
+
+#[test]
+fn a_python_project_without_scripts_runs_its_server_script() {
+    let locked = files(&[
+        ("pyproject.toml", SCRIPTLESS),
+        ("uv.lock", "version = 1\n"),
+        ("server.py", SERVER_PY),
+        ("tests/server.py", SERVER_PY),
+    ]);
+    let pin = pin("https://github.com/acme/panes", None);
+    let (drafts, skipped) = convert::all(&git(&locked, &pin));
+    assert!(skipped.is_empty(), "{skipped:?}");
+    assert_eq!(drafts.len(), 1);
+    let draft = &drafts[0];
+    assert_eq!(
+        (draft.name.as_str(), draft.converter.as_str()),
+        ("panes", "python")
+    );
+    assert_eq!(draft.entry.as_deref(), Some("server.py"));
+    assert_eq!(draft.description.as_deref(), Some("Lists panes"));
+    assert!(draft.runs_repo_code && draft.setup.is_empty());
+    assert_eq!(draft.fields.command.as_deref(), Some("uv"));
+    let script = format!("{CHECKOUT_TOKEN}/server.py");
+    assert_eq!(
+        draft.fields.args.as_deref().unwrap(),
+        [
+            "run",
+            "--frozen",
+            "--no-dev",
+            "--project",
+            CHECKOUT_TOKEN,
+            &script
+        ]
+    );
+
+    // Without a lock file `--frozen` would fail.
+    let unlocked = files(&[("pyproject.toml", SCRIPTLESS), ("server.py", SERVER_PY)]);
+    let (drafts, _) = convert::all(&local(&unlocked));
+    assert_eq!(
+        drafts[0].fields.args.as_deref().unwrap(),
+        [
+            "run",
+            "--no-dev",
+            "--project",
+            "${home}/code/weather",
+            "${home}/code/weather/server.py"
+        ]
+    );
+
+    // Several scripts are each proposed; declared scripts win over them.
+    let several = files(&[
+        ("pyproject.toml", SCRIPTLESS),
+        ("read.py", SERVER_PY),
+        ("src/write.py", SERVER_PY),
+    ]);
+    let (drafts, _) = convert::all(&local(&several));
+    let found: Vec<(&str, &str)> = drafts
+        .iter()
+        .map(|d| (d.name.as_str(), d.entry.as_deref().unwrap()))
+        .collect();
+    assert_eq!(
+        found,
+        [("panes-read", "read.py"), ("panes-write", "src/write.py")]
+    );
+    let declared = format!("{SCRIPTLESS}[project.scripts]\npanes = \"server:main\"\n");
+    let declared = files(&[("pyproject.toml", &declared), ("server.py", SERVER_PY)]);
+    let (drafts, _) = convert::all(&local(&declared));
+    assert_eq!(drafts.len(), 1);
+    assert_eq!(drafts[0].entry.as_deref(), Some("project.scripts.panes"));
+}
+
+#[test]
+fn a_source_without_a_server_says_what_is_missing() {
+    let reasons = |entries: &[(&str, &str)]| -> Vec<(String, ErrorCode)> {
+        let files = files(entries);
+        let (drafts, skipped) = convert::all(&local(&files));
+        assert!(drafts.is_empty(), "{drafts:?}");
+        skipped
+            .into_iter()
+            .map(|skip| (skip.file, skip.error.code()))
+            .collect()
+    };
+    let one = |file: &str, code: ErrorCode| vec![(file.to_owned(), code)];
+    let not_mcp = "[project]\nname = \"x\"\ndependencies = [\"requests\"]\n";
+    assert_eq!(
+        reasons(&[("pyproject.toml", not_mcp), ("server.py", SERVER_PY)]),
+        one("pyproject.toml", ErrorCode::NoMcpDependency)
+    );
+    assert_eq!(
+        reasons(&[
+            ("pyproject.toml", SCRIPTLESS),
+            ("tests/server.py", SERVER_PY)
+        ]),
+        one("pyproject.toml", ErrorCode::NoServerScript)
+    );
+    let relative = format!("from . import tools\n{SERVER_PY}");
+    assert_eq!(
+        reasons(&[
+            ("pyproject.toml", SCRIPTLESS),
+            ("panes/server.py", &relative)
+        ]),
+        one("panes/server.py", ErrorCode::ScriptNotLaunchable)
+    );
+    assert_eq!(
+        reasons(&[("requirements.txt", "mcp\n"), ("server.py", SERVER_PY)]),
+        one("requirements.txt", ErrorCode::NoPyproject)
+    );
+    assert_eq!(
+        reasons(&[("package.json", "{ \"name\": \"x\" }"), ("helper.py", "")]),
+        one("package.json", ErrorCode::NoPackageBin)
+    );
+    assert!(reasons(&[("README.md", "")]).is_empty());
+
+    // Another draft: what the project lacks is not worth a word.
+    let files = files(&[("pyproject.toml", not_mcp), ("Dockerfile", "FROM x\n")]);
+    let (drafts, skipped) = convert::all(&local(&files));
+    assert_eq!((drafts.len(), skipped.len()), (1, 0));
+}
+
 #[test]
 fn ids_in_paths_and_image_tags_follow_a_renamed_id_by_whole_name() {
     let mut server = Server::new("weather");

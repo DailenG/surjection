@@ -178,6 +178,82 @@ fn a_dangerous_command_exits_8_unless_allowed() {
 }
 
 #[test]
+fn a_dry_run_without_a_draft_says_why() {
+    let cli = Cli::new();
+    let folder = cli.th.home().join("code").join("plain");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("pyproject.toml"),
+        "[project]\nname = \"plain\"\ndependencies = [\"requests\"]\n",
+    )
+    .unwrap();
+    let folder = folder.to_string_lossy().into_owned();
+    let output = cli.run(&["server", "add", "--from", &folder, "--dry-run"]);
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("No MCP server found to add."), "{stdout}");
+    assert!(stdout.contains("Looked for: server.json"), "{stdout}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("skipped pyproject.toml: [no_mcp_dependency]"),
+        "{stderr}"
+    );
+    let doc = cli.ok(&["server", "add", "--from", &folder, "--dry-run"]);
+    assert_eq!(doc["skipped"][0]["error"]["code"], "no_mcp_dependency");
+}
+
+#[test]
+fn from_options_without_from_are_a_usage_error_and_write_nothing() {
+    let cli = Cli::new();
+    // A detected client, so a save would write its config.
+    std::fs::create_dir_all(cli.th.home().join(".claude")).unwrap();
+    let before = tree(cli.th.root());
+    let from_only: [&[&str]; 7] = [
+        &["--dry-run"],
+        &["--all"],
+        &["--allow-dangerous"],
+        &["--trust-source"],
+        &["--path", "x"],
+        &["--ref", "main"],
+        &["--pick", "x"],
+    ];
+    let manual: [&[&str]; 5] = [
+        &["--url", "https://a.example/mcp"],
+        &["https://a.example/mcp"],
+        &["https://a.example/mcp", "--transport", "http"],
+        &["https://a.example/mcp", "--header", "A=b"],
+        &["--", "npx", "-y", "x@1.0.0"],
+    ];
+    for option in from_only {
+        for definition in manual {
+            let args = [&["server", "add", "demo"], option, definition].concat();
+            let args: Vec<&str> = if definition[0].starts_with("https") {
+                args.into_iter().filter(|arg| *arg != "demo").collect()
+            } else {
+                args
+            };
+            let output = cli.run(&args);
+            assert_eq!(output.status.code(), Some(2), "{args:?}: {output:?}");
+        }
+    }
+    assert_eq!(tree(cli.th.root()), before);
+}
+
+/// Every path below `dir`.
+fn tree(dir: &Path) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            paths.extend(tree(&path));
+        }
+        paths.push(path);
+    }
+    paths.sort();
+    paths
+}
+
+#[test]
 fn manual_fields_do_not_mix_with_from() {
     let cli = Cli::new();
     let output = cli.run(&["server", "add", "--from", "x", "--url", "https://a.example"]);

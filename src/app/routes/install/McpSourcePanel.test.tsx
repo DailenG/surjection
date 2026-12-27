@@ -271,6 +271,23 @@ describe("McpSourcePanel", () => {
     expect(transport.calls).not.toContain("discardMcpSourceReview");
   });
 
+  it("says what was looked for and what is missing when nothing is proposed", async () => {
+    const { user } = renderPanel({
+      reviewMcpGitSource: async () =>
+        ok({
+          ...MOCK_MCP_REVIEW,
+          drafts: [],
+          skipped: [
+            { file: "pyproject.toml", entry: null, problem: { code: "no_mcp_dependency" as const, message: "diagnostic" } },
+          ],
+        }),
+    });
+    const region = await findServers(user);
+    expect(within(region).getByText(/^No MCP server was found here\. Surjection looked for server\.json/)).toBeInTheDocument();
+    expect(within(region).getByText("pyproject.toml")).toBeInTheDocument();
+    expect(within(region).getByText(/dependencies don't include an MCP SDK/)).toBeInTheDocument();
+  });
+
   it("shows every launch line, warns when not pinned and names folders it did not read", async () => {
     const draft: McpDraft = {
       ...MOCK_MCP_DRAFT,

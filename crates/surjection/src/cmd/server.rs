@@ -31,7 +31,9 @@ use surjection_core::mcp_source::{self, Draft, Pick, ResolveRequest, Resolved};
 use surjection_core::model::clients::{ClientSelection, KNOWN_CLIENTS, toggle_clients};
 use surjection_core::model::ids::{self, IdKind};
 use surjection_core::model::project::ProjectServer;
-use surjection_core::model::server::{Enable, Meta, Server, ServerSource, Transport};
+use surjection_core::model::server::{
+    Enable, Meta, Server, ServerSource, ServerSourceKind, Transport,
+};
 use surjection_core::remote::git::{IDLE_TIMEOUT, SystemRunner};
 use surjection_core::scan::ScanReport;
 use surjection_core::server_input::{self, suggest};
@@ -134,6 +136,11 @@ enum ServerCommand {
     },
 }
 
+/// The arguments of `add` that define a server by hand. Every `--from`
+/// option conflicts with each: `requires = "from"` alone does not hold,
+/// since clap drops a requirement that conflicts with a given argument.
+const MANUAL: [&str; 6] = ["url", "transport", "env", "headers", "cwd", "command"];
+
 #[derive(Debug, Args)]
 struct AddArgs {
     /// Server id: 1 to 64 characters from a-z, 0-9, '.', '_', '-'. Or the
@@ -190,26 +197,41 @@ struct AddArgs {
     #[arg(
         long,
         value_name = "GIT-URL|PATH|catalog:SOURCE/ID",
-        conflicts_with_all = ["url", "transport", "env", "headers", "cwd", "command"]
+        conflicts_with_all = MANUAL
     )]
     from: Option<String>,
     /// Folder inside the git repository.
-    #[arg(long, requires = "from")]
+    #[arg(long, requires = "from", conflicts_with_all = MANUAL)]
     path: Option<String>,
     /// Branch, tag or commit of the git repository; for a registry
     /// catalog entry, the version (pins it: updates do not follow).
-    #[arg(long = "ref", value_name = "REF", requires = "from")]
+    #[arg(
+        long = "ref",
+        value_name = "REF",
+        requires = "from",
+        conflicts_with_all = MANUAL
+    )]
     git_ref: Option<String>,
     /// The draft to save, by key or id (repeatable) [default: the only
     /// draft].
-    #[arg(long = "pick", value_name = "KEY|ID", requires = "from")]
+    #[arg(
+        long = "pick",
+        value_name = "KEY|ID",
+        requires = "from",
+        conflicts_with_all = MANUAL
+    )]
     picks: Vec<String>,
     /// Save every draft.
-    #[arg(long, requires = "from", conflicts_with = "picks")]
+    #[arg(
+        long,
+        requires = "from",
+        conflicts_with = "picks",
+        conflicts_with_all = MANUAL
+    )]
     all: bool,
     /// List the drafts, their inputs and scan findings; save nothing (the
-    /// clone is removed).
-    #[arg(long, requires = "from")]
+    /// clone is removed). Only with --from.
+    #[arg(long, requires = "from", conflicts_with_all = MANUAL)]
     dry_run: bool,
     /// Answer the source trust prompt up front: once (this save only), or
     /// always for the repo, its owner or its host. Only for a source you
@@ -221,12 +243,13 @@ struct AddArgs {
         value_name = "ONCE|REPO|OWNER|HOST",
         num_args = 0..=1,
         default_missing_value = "once",
-        requires = "from"
+        requires = "from",
+        conflicts_with_all = MANUAL
     )]
     trust_source: Option<TrustSourceArg>,
     /// Save even when the built-in scan finds dangerous content (review
     /// the findings first, with --dry-run).
-    #[arg(long, requires = "from")]
+    #[arg(long, requires = "from", conflicts_with_all = MANUAL)]
     allow_dangerous: bool,
 }
 
@@ -1569,6 +1592,13 @@ fn print_drafts(ctx: &Context, resolved: &Resolved) {
         }
         print_scan(&draft.scan, "  ");
     }
+    if resolved.drafts().is_empty() {
+        println!();
+        println!("No MCP server found to add.");
+        if source.kind != ServerSourceKind::Registry {
+            println!("Looked for: {}.", mcp_source::LOOKED_FOR);
+        }
+    }
     for skipped in resolved.skipped() {
         let entry = skipped
             .entry
@@ -1604,7 +1634,7 @@ fn chosen<'a>(resolved: &'a Resolved, args: &AddArgs) -> Result<Vec<&'a Draft>, 
     if drafts.is_empty() {
         return Err(CoreError::new(
             ErrorCode::NotFound,
-            "the source holds no MCP server Surjection can draft",
+            "the source holds no MCP server Surjection can draft; --dry-run says what was looked for and what is missing",
         ));
     }
     if args.all {

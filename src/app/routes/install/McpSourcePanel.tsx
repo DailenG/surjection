@@ -470,7 +470,12 @@ export function McpSourceReviewView({
               ? t("install.mcpSource.drafts.one")
               : t("install.mcpSource.drafts.many", { count: review.drafts.length })}
           </h3>
-          {review.drafts.length === 0 ? <p>{t("install.mcpSource.drafts.none")}</p> : null}
+          {review.drafts.length === 0 ? (
+            <p>
+              {t("install.mcpSource.drafts.none")}
+              {review.source.kind === "registry" ? null : ` ${t("install.mcpSource.drafts.lookedFor")}`}
+            </p>
+          ) : null}
           <ul className="mcp-draft-list">
             {review.drafts.map((draft) => (
               <DraftRow
