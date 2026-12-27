@@ -14,6 +14,13 @@ command keeps working.
 
 ## [Unreleased]
 
+### Changed
+
+- The built-in Git library is now libgit2 2.0 (git2 0.22). On Windows it
+  opens repositories only up to a path of 168 characters (192 before), which
+  matters only for a data folder or folder remote in a very deep folder; see
+  "Long paths on Windows" in the troubleshooting guide.
+
 ## [1.7.1] - 2026-12-21
 
 ### Changed
