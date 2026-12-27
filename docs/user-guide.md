@@ -848,6 +848,25 @@ give a server, the repository itself as the server (`package.json` with a
 `npx -y github:<owner>/<repo>#<sha>`, `uvx --from git+<url>@<sha> <script>`.
 Identical definitions found in several files are proposed once.
 
+A `pyproject.toml` without `[project.scripts]` still gives a server when
+its `[project]` dependencies name an MCP SDK (`mcp` or `fastmcp`) and a
+script in the folder creates a server with it and starts it. The files are
+only read, never run. Scripts in test, example and documentation folders, in
+hidden folders and in a subfolder with its own `pyproject.toml` (use
+`--path`) are left out; several scripts are proposed one by one. The script
+runs from Surjection's copy of the repository, or from your folder:
+`uv run --frozen --no-dev --project <folder> <folder>/server.py`
+(`--frozen` only when there is a `uv.lock`). uv creates the environment
+(`.venv`) there on the first launch, which can take longer than later ones;
+what uv writes there does not count as a change in an update check. Not
+proposed, with the reason: a script that uses relative imports or imports a
+package of the project that is not installed, one with inline script
+metadata, one that serves over HTTP only, and a project without a
+`pyproject.toml` (only a `requirements.txt`, for example).
+
+When nothing is proposed, `--dry-run` says what was looked for and what a
+Python or Node project is missing.
+
 ```
 surject server add --from https://github.com/acme/weather --dry-run
 surject server add --from https://github.com/acme/weather --pick weather --client claude-code
@@ -860,7 +879,8 @@ surject server add --from https://github.com/acme/weather --pick weather --clien
   `__pycache__`, `target`, `dist`, `build`) are not read or scanned; the
   output lists them. `--dry-run` lists the proposed servers, every launch
   line (an OS-specific command too), what they need and the scan findings,
-  and saves nothing.
+  and saves nothing. It works only with `--from`: with `--url`, an address
+  or a command after `--` it is a usage error, and nothing is written.
 - With one proposed server it is saved; with several, choose with `--pick
   <KEY|ID>` (repeatable) or `--all`. A positional `ID` renames the one
   server saved; `--client`, `--all-detected`, `--display-name`,
@@ -904,7 +924,8 @@ surject server add --from https://github.com/acme/weather --pick weather --clien
   `surject server update [ID]` applies it, keeping the server's id, your
   values for environment variables and headers that still exist, and
   your secret names. A checkout is replaced only once the update is
-  committed; run its setup steps again afterwards.
+  committed; run its setup steps again afterwards, and restart clients
+  that are still running the old version.
 
 ### Servers from a Git repository or folder in the app
 
@@ -913,9 +934,11 @@ repository (URL, with an optional folder in it and a branch, tag or
 commit) or a folder you pick. Surjection reads `server.json` (MCP Registry),
 `manifest.json` (MCPB/DXT bundles), committed client configs (`.mcp.json`,
 `.vscode/mcp.json`, `.cursor/mcp.json`, ...) and, when none of those
-exist, `package.json`, `pyproject.toml` or a `Dockerfile` (the repository
-is the server). **Find servers** fetches and scans; nothing runs and
-nothing is saved yet.
+exist, `package.json`, `pyproject.toml` (its scripts, or a script that is
+an MCP server) or a `Dockerfile` (the repository is the server). **Find
+servers** fetches and scans; nothing runs and nothing is saved yet. When
+nothing is found, the review says what was looked for and what a Python or
+Node project is missing.
 
 - Each proposed server shows where it came from (file, entry, converter),
   every command line it launches with (the base one and each

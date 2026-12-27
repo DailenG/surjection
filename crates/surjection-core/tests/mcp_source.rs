@@ -609,6 +609,114 @@ fn local_folders_run_from_the_folder_and_are_gated() {
     );
 }
 
+/// What `uv run` leaves in a project's folder on the first launch: the
+/// environment, a lock file when there was none, a package's metadata.
+fn launch_leftovers(fx: &Fx, folder: &Path) {
+    fx.write(&folder.join(".venv").join("pyvenv.cfg"), "home = x\n");
+    fx.write(&folder.join("__pycache__").join("server.pyc"), "x");
+    fx.write(&folder.join("acme_panes.egg-info").join("PKG-INFO"), "x");
+    if !folder.join("uv.lock").exists() {
+        fx.write(&folder.join("uv.lock"), "version = 1\n");
+    }
+}
+
+#[test]
+fn a_python_script_runs_from_the_checkout_and_its_environment_is_no_change() {
+    let Some(git) = system_git_or_skip(
+        "a_python_script_runs_from_the_checkout_and_its_environment_is_no_change",
+    ) else {
+        return;
+    };
+    for locked in [true, false] {
+        let fx = Fx::new();
+        let env = with_git_vars(&fx.th, &git, fx.th.env_builder(host_os())).build();
+        let sx = sx(&fx, &env);
+        let (bare, work) = upstream(&fx, &git, "python-script", "panes");
+        if !locked {
+            std::fs::remove_file(work.join("uv.lock")).unwrap();
+            push(&fx, &git, &work, "no lock");
+        }
+        let url = bare.to_string_lossy().into_owned();
+        let store = fx.store();
+
+        let mut resolved = resolve_git(&fx, &sx, &url);
+        assert_eq!(keys(&resolved), ["pyproject.toml#server.py"]);
+        let draft = &resolved.drafts()[0];
+        assert!(draft.runs_repo_code && draft.checkout && draft.pinned);
+        let mut chosen = pick(&resolved, "pyproject.toml#server.py");
+        chosen.server.id = "panes".to_owned();
+        mcp_source::save(&store, &sx, &fx.ax(), &mut resolved, &[chosen], &once()).unwrap();
+
+        let server = store.server("panes").unwrap().unwrap().into_value();
+        assert_eq!(server.body.command.as_deref(), Some("uv"));
+        let root = "${loadout_home}/servers/panes";
+        let script = format!("{root}/server.py");
+        let mut args = vec!["run", "--no-dev", "--project", root, script.as_str()];
+        if locked {
+            args.insert(1, "--frozen");
+        }
+        assert_eq!(server.body.args.as_deref().unwrap(), args);
+
+        let checkout = fx.home.path.join(CHECKOUTS_DIR).join("panes");
+        launch_leftovers(&fx, &checkout);
+        mcp_source::runnable(&fx.fs, &fx.home.path, &server).unwrap();
+        let check = mcp_source::check_update(&store, &sx, "panes").unwrap();
+        assert_eq!(check.status, UpdateStatus::UpToDate, "{:?}", check.files);
+        assert!(!check.checkout_out_of_date);
+
+        // A real change is still seen, without the leftovers, and updates.
+        std::fs::remove_file(work.join("tests").join("test_server.py")).unwrap();
+        fx.write(&work.join("notes.txt"), "v2\n");
+        push(&fx, &git, &work, "v2");
+        let check = mcp_source::check_update(&store, &sx, "panes").unwrap();
+        assert_eq!(check.status, UpdateStatus::Available);
+        let files: Vec<(&str, &str)> = check
+            .files
+            .iter()
+            .map(|f| (f.path.as_str(), f.kind.as_str()))
+            .collect();
+        assert_eq!(
+            files,
+            [("notes.txt", "added"), ("tests/test_server.py", "removed")]
+        );
+        mcp_source::update(&store, &sx, &fx.ax(), "panes", None, &once()).unwrap();
+        assert!(checkout.join("notes.txt").is_file());
+        assert!(!checkout.join(".venv").exists());
+    }
+}
+
+#[test]
+fn a_python_script_in_a_folder_runs_there_and_a_lock_uv_wrote_is_no_change() {
+    let fx = Fx::new();
+    let sx = sx(&fx, &fx.env);
+    let folder = fx.th.home().join("my code").join("panes");
+    copy_dir(
+        &fixtures().join("mcp-sources").join("python-script"),
+        &folder,
+    );
+    std::fs::remove_file(folder.join("uv.lock")).unwrap();
+    let request = ResolveRequest::new(Source::Local(folder.clone()));
+    let store = fx.store();
+    let mut resolved = mcp_source::resolve(Some(&store), &sx, &request).unwrap();
+    let picks = [pick(&resolved, "pyproject.toml#server.py")];
+    assert!(!resolved.drafts()[0].checkout);
+    mcp_source::save(&store, &sx, &fx.ax(), &mut resolved, &picks, &once()).unwrap();
+    let server = store.server("acme-panes").unwrap().unwrap().into_value();
+    assert_eq!(
+        server.body.args.as_deref().unwrap(),
+        [
+            "run",
+            "--no-dev",
+            "--project",
+            "${home}/my code/panes",
+            "${home}/my code/panes/server.py"
+        ]
+    );
+    launch_leftovers(&fx, &folder);
+    let check = mcp_source::check_update(&store, &sx, "acme-panes").unwrap();
+    assert_eq!(check.status, UpdateStatus::UpToDate, "{:?}", check.changes);
+}
+
 /// A local folder `~/code/<name>` holding `files`.
 fn folder(fx: &Fx, name: &str, files: &[(&str, &str)]) -> PathBuf {
     let dir = fx.th.home().join("code").join(name);

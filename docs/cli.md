@@ -317,7 +317,7 @@ Options:
           Save every draft
 
       --dry-run
-          List the drafts, their inputs and scan findings; save nothing (the clone is removed)
+          List the drafts, their inputs and scan findings; save nothing (the clone is removed). Only with --from
 
       --trust-source [<ONCE|REPO|OWNER|HOST>]
           Answer the source trust prompt up front: once (this save only), or always for the repo, its owner or its host. Only for a source you trust: a server drafted from it runs its commands. --yes never answers the trust prompt

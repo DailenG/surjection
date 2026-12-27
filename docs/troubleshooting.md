@@ -557,6 +557,25 @@ Nothing is wrong on the machine that added it. To use the server
 everywhere, add it from a Git repository instead (`surject server add
 --from <GIT-URL>`).
 
+### No MCP server was found in a repository or folder
+
+The review (and `surject server add --from ... --dry-run`) lists what was
+looked for and, for a Node or Python project, what is missing:
+
+- `no_package_bin`: `package.json` has no `bin`.
+- `no_mcp_dependency`: `pyproject.toml` has no `[project.scripts]`, and its
+  `[project]` dependencies name neither `mcp` nor `fastmcp`.
+- `no_server_script`: the project depends on an MCP SDK, but no script
+  outside tests and examples creates a server and starts it.
+- `script_not_launchable`: the named script is an MCP server, but running it
+  by its path does not work (relative imports, a package of the project that
+  is not installed, inline script metadata, or HTTP only).
+- `no_pyproject`: a Python project without a `pyproject.toml`.
+
+If the server is in a subfolder, name it with `--path` (**Folder in the
+repository**). Otherwise follow the project's own instructions and add the
+command they give with `surject server add <ID> -- <COMMAND>...`.
+
 ### `surject server update` or **Check for update** says `source_unreachable`
 
 The repository could not be fetched (offline, removed, or private without

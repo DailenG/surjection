@@ -1755,6 +1755,32 @@ export type ErrorCode =
  */
 "folder_on_other_machine" | 
 /**
+ *  A source's `package.json` has no `bin`: it names no command that
+ *  starts a server.
+ */
+"no_package_bin" | 
+/**
+ *  A source is a Python project without a `pyproject.toml`; uv cannot
+ *  launch it as a project.
+ */
+"no_pyproject" | 
+/**
+ *  A source's `pyproject.toml` has no `[project.scripts]`, and its
+ *  dependencies name no MCP SDK.
+ */
+"no_mcp_dependency" | 
+/**
+ *  A source's Python project depends on an MCP SDK, but no script
+ *  outside tests and examples creates an MCP server and starts it.
+ */
+"no_server_script" | 
+/**
+ *  A Python script of a source is an MCP server, but running the
+ *  script does not give a stdio server (it needs its package installed,
+ *  lists its own dependencies, or serves over HTTP only).
+ */
+"script_not_launchable" | 
+/**
  *  Online catalogs are off on this machine (#26): nothing was
  *  contacted. The user turns them on (Install > Browse, or
  *  `surject catalog online on`).

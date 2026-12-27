@@ -25,6 +25,7 @@
 //! override alike.
 
 mod convert;
+mod python;
 pub mod snippet;
 #[cfg(test)]
 mod tests;
@@ -53,7 +54,7 @@ use crate::sources::{self, SourceChange, SourceChangeKind, SourceRef, TrustCheck
 use crate::store::{CommitId, Machine, Operation, Store, server_path};
 
 pub(crate) use convert::custom_registry_url;
-use convert::{CHECKOUT_TOKEN, Ctx, GitPin, ID_TOKEN, IMAGE_PREFIX, RawDraft};
+use convert::{CHECKOUT_TOKEN, Ctx, GitPin, ID_TOKEN, IMAGE_PREFIX, RawDraft, UV_FROZEN};
 
 /// Machine-local clones servers run from: `<SURJECTION_HOME>/servers/<id>`.
 pub const CHECKOUTS_DIR: &str = "servers";
@@ -75,6 +76,11 @@ pub const SKIP_DIRS: [&str; 8] = [
     "dist",
     "build",
 ];
+/// What a source is searched for, in plain words, for a source that gives
+/// no draft (the app says the same in its own text).
+pub const LOOKED_FOR: &str = "server.json, manifest.json (MCPB/DXT), committed client configs \
+    (.mcp.json, .vscode/mcp.json, ...), a package.json with a \"bin\", a pyproject.toml with \
+    [project.scripts] or an MCP server script, and a Dockerfile";
 /// The data folder template variable written into store files: Loadout
 /// 1.0.x's spelling, which both versions read (Appendix C.1).
 const HOME_VAR: &str = "loadout_home";
@@ -1907,6 +1913,11 @@ fn updated_server(stored: &Server, draft: &Draft) -> Server {
     server.body.os = draft.server.body.os.clone();
     rename_id(&mut server, &draft.server.id, &stored.id);
     keep_aliases(&mut server, stored, &draft.inputs);
+    if draft.provenance().kind == ServerSourceKind::Local
+        && only_adds_frozen(&stored.body.args, &server.body.args)
+    {
+        server.body.args.clone_from(&stored.body.args);
+    }
     let machine = stored
         .body
         .meta
@@ -1918,6 +1929,39 @@ fn updated_server(stored: &Server, draft: &Draft) -> Server {
     source.machine = machine;
     meta.source = Some(source);
     server
+}
+
+/// Whether `new` is `old` with uv's `--frozen` added. Without a lock file
+/// the first launch from a local folder writes `uv.lock` there, which is
+/// no change of the source.
+fn only_adds_frozen(old: &Option<Vec<String>>, new: &Option<Vec<String>>) -> bool {
+    let (Some(old), Some(new)) = (old, new) else {
+        return false;
+    };
+    new.get(1).is_some_and(|arg| arg == UV_FROZEN)
+        && new.len() == old.len() + 1
+        && new[0] == old[0]
+        && new[2..] == old[1..]
+}
+
+/// Drops the removals of files the checkout's commit never had: what
+/// launching the server left there (a `uv.lock`, an `.egg-info` folder) is
+/// no change of the source. Kept as they are when git cannot tell.
+fn drop_untracked(
+    sx: &SkillsEnv<'_>,
+    folder: &Path,
+    changes: &mut Vec<FileChange>,
+) -> Result<(), CoreError> {
+    if !changes.iter().any(|c| c.kind == ChangeKind::Removed) {
+        return Ok(());
+    }
+    let git = git_path(sx)?;
+    let output = run_git(sx, &git, folder, &["ls-files", "-z"].map(OsStr::new))?;
+    if output.success {
+        let tracked: BTreeSet<&str> = output.stdout.split('\0').collect();
+        changes.retain(|c| c.kind != ChangeKind::Removed || tracked.contains(c.path.as_str()));
+    }
+    Ok(())
 }
 
 /// Files that differ between a checkout and the source now.
@@ -2127,7 +2171,10 @@ fn latest(store: &Store<'_>, sx: &SkillsEnv<'_>, id: &str) -> Result<Latest, Cor
         let folder = checkout_folder(sx, id, &source);
         if sx.fs.is_dir(&folder) {
             match read_source(sx.fs, &folder) {
-                Ok((files, _)) => check.files = file_changes(&files, &resolved.files),
+                Ok((files, _)) => {
+                    check.files = file_changes(&files, &resolved.files);
+                    drop_untracked(sx, &folder, &mut check.files)?;
+                }
                 Err(err) => return not_fetched(check, UpdateStatus::Unreachable, err),
             }
         }

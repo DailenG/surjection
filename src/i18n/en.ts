@@ -1855,7 +1855,9 @@ const messages = {
   "install.mcpSource.draftScan": "Built-in scan of this server",
   "install.mcpSource.drafts.one": "1 proposed server",
   "install.mcpSource.drafts.many": "{count} proposed servers",
-  "install.mcpSource.drafts.none": "No server definition was found here.",
+  "install.mcpSource.drafts.none": "No MCP server was found here.",
+  "install.mcpSource.drafts.lookedFor":
+    "Surjection looked for server.json, manifest.json (MCPB/DXT), committed client configs (.mcp.json, .vscode/mcp.json, …), a package.json with a \"bin\", a pyproject.toml with [project.scripts] or an MCP server script, and a Dockerfile.",
   "install.mcpSource.kind.registry": "MCP Registry",
   "install.mcpSource.kind.bundle": "MCP bundle",
   "install.mcpSource.kind.clientConfig": "Client config",
@@ -2578,6 +2580,14 @@ const errorMessages: Record<ErrorCode, string> = {
   checkout_out_of_date:
     "This server's local copy of its repository is out of date: restore it from the server's details on the MCP page.",
   folder_on_other_machine: "This server was added from a folder on another machine; it does not run here.",
+  no_package_bin: "This Node project has no \"bin\", so it names no command that starts a server.",
+  no_pyproject: "This Python project has no pyproject.toml, so Surjection can't launch it with uv.",
+  no_mcp_dependency:
+    "This Python project has no [project.scripts], and its dependencies don't include an MCP SDK (mcp or fastmcp).",
+  no_server_script:
+    "This Python project depends on an MCP SDK but has no [project.scripts], and no script outside tests and examples creates an MCP server and starts it.",
+  script_not_launchable:
+    "This script is an MCP server, but clients can't start it by its path: it needs its package installed, lists its own dependencies, or serves over HTTP only.",
   catalogs_off: "Online catalogs are off, so nothing was contacted. Turn them on in Settings > Catalogs.",
   host_waiting:
     "Surjection has not been allowed to contact this host yet. Allow it when Check this address asks, or in Settings > Address checks.",

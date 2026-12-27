@@ -20,8 +20,8 @@ use crate::secrets::classify::classify_import;
 use crate::skills::SkillFiles;
 use crate::sources::SourceRef;
 
-use super::snippet;
 use super::{DraftInput, DraftKind, Skipped};
+use super::{python, snippet};
 
 /// Stands for the folder of a git source's checkout until the draft has
 /// its id (`${loadout_home}/servers/<id>[/<path>]`). Never leaves memory.
@@ -31,6 +31,9 @@ pub(crate) const ID_TOKEN: &str = "\u{0}id\u{0}";
 /// The namespace of images a draft builds locally: `docker run` never
 /// resolves it to a registry (and `--pull=never` refuses to try).
 pub(crate) const IMAGE_PREFIX: &str = "surjection-local/";
+
+/// Makes `uv run` use `uv.lock` as it is.
+pub(crate) const UV_FROZEN: &str = "--frozen";
 
 /// The client config files read, with the client whose shape each has
 /// (`None`: detected like a pasted snippet).
@@ -133,10 +136,13 @@ impl RawDraft {
 /// Every draft the folder offers, in priority order: `server.json`, an
 /// MCPB manifest, committed client configs, and only when those gave
 /// nothing, the folder as a package (`package.json` bin, `pyproject.toml`
-/// scripts, `Dockerfile`).
+/// scripts or the project's MCP server scripts, `Dockerfile`). When there
+/// is no draft at all, the skips also say what a Node or Python project
+/// lacks.
 pub(crate) fn all(ctx: &Ctx<'_>) -> (Vec<RawDraft>, Vec<Skipped>) {
     let mut drafts = Vec::new();
     let mut skipped = Vec::new();
+    let mut lacking = Vec::new();
     let run = |result: Result<(Vec<RawDraft>, Vec<Skipped>), Skipped>,
                drafts: &mut Vec<RawDraft>,
                skipped: &mut Vec<Skipped>| match result {
@@ -173,16 +179,44 @@ pub(crate) fn all(ctx: &Ctx<'_>) -> (Vec<RawDraft>, Vec<Skipped>) {
     }
     if drafts.is_empty() {
         if let Some(bytes) = ctx.files.get("package.json") {
-            run(npm(ctx, bytes), &mut drafts, &mut skipped);
+            run(npm(ctx, bytes, &mut lacking), &mut drafts, &mut skipped);
         }
         if let Some(bytes) = ctx.files.get("pyproject.toml") {
-            run(python(ctx, bytes), &mut drafts, &mut skipped);
+            run(python(ctx, bytes, &mut lacking), &mut drafts, &mut skipped);
+        } else if let Some(file) = python_file(ctx.files) {
+            lacking.push(skip(
+                file,
+                None,
+                CoreError::new(
+                    ErrorCode::NoPyproject,
+                    "a Python project without a pyproject.toml; uv cannot launch it as a project",
+                ),
+            ));
         }
         if ctx.files.contains_key("Dockerfile") {
             drafts.push(docker(ctx));
         }
     }
+    if drafts.is_empty() {
+        skipped.append(&mut lacking);
+    }
     (drafts, skipped)
+}
+
+/// The file that shows a folder without a `pyproject.toml` is a Python
+/// project: its requirements or setup file, or a script at its top (in a
+/// Node project that is only a helper).
+fn python_file(files: &SkillFiles) -> Option<&str> {
+    ["requirements.txt", "setup.py", "setup.cfg", "Pipfile"]
+        .into_iter()
+        .find(|file| files.contains_key(*file))
+        .or_else(|| {
+            files
+                .keys()
+                .map(String::as_str)
+                .find(|path| path.ends_with(".py") && !path.contains('/'))
+                .filter(|_| !files.contains_key("package.json"))
+        })
 }
 
 fn skip(file: &str, entry: Option<String>, error: CoreError) -> Skipped {
@@ -1226,7 +1260,11 @@ struct PackageJson {
     dependencies: BTreeMap<String, serde_json::Value>,
 }
 
-fn npm(ctx: &Ctx<'_>, bytes: &[u8]) -> Result<(Vec<RawDraft>, Vec<Skipped>), Skipped> {
+fn npm(
+    ctx: &Ctx<'_>,
+    bytes: &[u8],
+    lacking: &mut Vec<Skipped>,
+) -> Result<(Vec<RawDraft>, Vec<Skipped>), Skipped> {
     const FILE: &str = "package.json";
     let package: PackageJson =
         serde_json::from_slice(bytes).map_err(|err| json_error(FILE, &err))?;
@@ -1249,6 +1287,14 @@ fn npm(ctx: &Ctx<'_>, bytes: &[u8]) -> Result<(Vec<RawDraft>, Vec<Skipped>), Ski
         .or_else(|| bins.first())
         .cloned()
     else {
+        lacking.push(skip(
+            FILE,
+            None,
+            CoreError::new(
+                ErrorCode::NoPackageBin,
+                "it has no \"bin\", so it names no command that starts a server",
+            ),
+        ));
         return Ok((Vec::new(), Vec::new()));
     };
     let bin_path = bin_path.trim_start_matches("./").to_owned();
@@ -1303,7 +1349,11 @@ fn npm(ctx: &Ctx<'_>, bytes: &[u8]) -> Result<(Vec<RawDraft>, Vec<Skipped>), Ski
     Ok((vec![draft], Vec::new()))
 }
 
-fn python(ctx: &Ctx<'_>, bytes: &[u8]) -> Result<(Vec<RawDraft>, Vec<Skipped>), Skipped> {
+fn python(
+    ctx: &Ctx<'_>,
+    bytes: &[u8],
+    lacking: &mut Vec<Skipped>,
+) -> Result<(Vec<RawDraft>, Vec<Skipped>), Skipped> {
     const FILE: &str = "pyproject.toml";
     let text = String::from_utf8_lossy(bytes);
     let doc: toml::Table = text
@@ -1319,6 +1369,9 @@ fn python(ctx: &Ctx<'_>, bytes: &[u8]) -> Result<(Vec<RawDraft>, Vec<Skipped>), 
         .and_then(toml::Value::as_table)
         .map(|scripts| scripts.keys().cloned().collect())
         .unwrap_or_default();
+    if scripts.is_empty() {
+        return Ok(python_scripts(ctx, &doc, description, lacking));
+    }
     let drafts = scripts
         .into_iter()
         .map(|script| {
@@ -1351,6 +1404,92 @@ fn python(ctx: &Ctx<'_>, bytes: &[u8]) -> Result<(Vec<RawDraft>, Vec<Skipped>), 
         })
         .collect();
     Ok((drafts, Vec::new()))
+}
+
+/// The MCP server scripts of a project without `[project.scripts]`, each
+/// run by path from the folder with the project's environment:
+/// `uv run [--frozen] --no-dev --project <root> <root>/<script>`.
+/// `--frozen` (use `uv.lock` as it is) needs the lock file. uv makes the
+/// environment (`.venv`) in the folder on the first launch.
+fn python_scripts(
+    ctx: &Ctx<'_>,
+    doc: &toml::Table,
+    description: Option<String>,
+    lacking: &mut Vec<Skipped>,
+) -> (Vec<RawDraft>, Vec<Skipped>) {
+    const FILE: &str = "pyproject.toml";
+    let project = doc.get("project").and_then(toml::Value::as_table);
+    if !python::depends_on_sdk(project) {
+        lacking.push(skip(
+            FILE,
+            None,
+            CoreError::new(
+                ErrorCode::NoMcpDependency,
+                "it has no [project.scripts], and its [project] dependencies name no MCP SDK (mcp or fastmcp)",
+            ),
+        ));
+        return (Vec::new(), Vec::new());
+    }
+    let mut paths = Vec::new();
+    let mut skipped = Vec::new();
+    for script in python::server_scripts(ctx.files, doc) {
+        match script.problem {
+            None => paths.push(script.path),
+            Some(problem) => skipped.push(skip(
+                &script.path,
+                None,
+                CoreError::new(ErrorCode::ScriptNotLaunchable, problem),
+            )),
+        }
+    }
+    if paths.is_empty() && skipped.is_empty() {
+        lacking.push(skip(
+            FILE,
+            None,
+            CoreError::new(
+                ErrorCode::NoServerScript,
+                "it depends on an MCP SDK but has no [project.scripts], and no script outside tests and examples creates an MCP server and starts it",
+            ),
+        ));
+    }
+    let name = project
+        .and_then(|project| project.get("name"))
+        .and_then(toml::Value::as_str)
+        .unwrap_or(&ctx.name);
+    let several = paths.len() > 1;
+    let drafts = paths
+        .into_iter()
+        .map(|path| {
+            let id = if several {
+                let module = path.trim_end_matches(".py").trim_end_matches("/__main__");
+                format!("{name}-{}", module.rsplit('/').next().unwrap_or(module))
+            } else {
+                name.to_owned()
+            };
+            let mut args = vec!["run".to_owned()];
+            if ctx.files.contains_key("uv.lock") {
+                args.push(UV_FROZEN.to_owned());
+            }
+            args.extend([
+                "--no-dev".to_owned(),
+                "--project".to_owned(),
+                ctx.root.clone(),
+                format!("{}/{}", ctx.root, escape(&path)),
+            ]);
+            let mut draft = RawDraft::new(DraftKind::Package, FILE, "python", id);
+            draft.entry = Some(path);
+            draft.description.clone_from(&description);
+            draft.runs_repo_code = true;
+            draft.fields = ServerFields {
+                transport: Some(Transport::Stdio),
+                command: Some("uv".to_owned()),
+                args: Some(args),
+                ..ServerFields::default()
+            };
+            draft
+        })
+        .collect();
+    (drafts, skipped)
 }
 
 /// The repository as an image built on this machine: tagged
