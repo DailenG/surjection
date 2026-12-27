@@ -6,6 +6,13 @@ all-features = true
 
 [advisories]
 version = 2
+ignore = [
+    # zbus 5 comes in on Linux through keyring 4.2.0 and secret-service 5; the
+    # fix is only in zbus 6.9.0. Impact: a local process can cut Surjection
+    # off from D-Bus (denial of service), so keyring lookups fail.
+    # Remove this when keyring 5 is stable.
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5 through keyring 4.2.0 on Linux, fixed only in zbus 6.9.0; local denial of service on D-Bus; remove when keyring 5 is stable" },
+]
 
 [licenses]
 version = 2

@@ -119,7 +119,7 @@ pub fn bare_refs(path: &Path) -> Option<(String, BTreeMap<String, String>)> {
         .target()?
         .to_string();
     let mut tags = BTreeMap::new();
-    for name in repo.tag_names(None).ok()?.iter().flatten().flatten() {
+    for name in repo.tag_names(None).ok()?.iter().flatten() {
         if let Some(oid) = repo
             .find_reference(&format!("refs/tags/{name}"))
             .ok()
@@ -230,7 +230,8 @@ impl Store<'_> {
             options
                 .bare(true)
                 .external_template(false)
-                .initial_head(BRANCH);
+                .initial_head(BRANCH)
+                .map_err(git_error)?;
             Repository::init_opts(path, &options).map_err(git_error)?
         };
         let head = self.head()?;
@@ -242,7 +243,6 @@ impl Store<'_> {
             .tag_names(None)
             .map_err(git_error)?
             .iter()
-            .flatten()
             .flatten()
         {
             if let Ok(reference) = self.repo.find_reference(&format!("refs/tags/{name}"))
@@ -268,7 +268,6 @@ impl Store<'_> {
             .tag_names(None)
             .map_err(git_error)?
             .iter()
-            .flatten()
             .flatten()
             .filter(|name| !tags.contains_key(*name))
             .map(str::to_owned)
@@ -460,7 +459,8 @@ fn create_repo(
         .no_reinit(true)
         .mkdir(true)
         .external_template(false)
-        .initial_head(BRANCH);
+        .initial_head(BRANCH)
+        .map_err(git_error)?;
     let repo = Repository::init_opts(&root, &options).map_err(git_error)?;
     Ok((repo, state_dir, lock))
 }

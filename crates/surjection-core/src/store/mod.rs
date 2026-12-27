@@ -422,7 +422,8 @@ impl<'a> Store<'a> {
                 .no_reinit(true)
                 .mkdir(true)
                 .external_template(false)
-                .initial_head(BRANCH);
+                .initial_head(BRANCH)
+                .map_err(git_error)?;
             Repository::init_opts(&root, &options)
         }
         .map_err(git_error)?;

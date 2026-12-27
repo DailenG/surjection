@@ -180,7 +180,7 @@ impl Store<'_> {
     pub fn tags(&self) -> Result<Vec<TagInfo>, CoreError> {
         let names = self.repo.tag_names(None).map_err(git_error)?;
         let mut tags = Vec::new();
-        for name in names.iter().filter_map(|name| name.ok().flatten()) {
+        for name in names.iter().flatten() {
             if let Ok(Some(tag)) = self.tag(name) {
                 tags.push(tag);
             }

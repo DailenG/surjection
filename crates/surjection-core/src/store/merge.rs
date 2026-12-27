@@ -301,11 +301,14 @@ fn merge_text(
     }
     let empty = Vec::new();
     let mut ancestor = MergeFileInput::new();
-    ancestor.content(b.unwrap_or(&empty)).path(path);
     let mut ours = MergeFileInput::new();
-    ours.content(o).path(path);
     let mut theirs = MergeFileInput::new();
-    theirs.content(t).path(path);
+    if ancestor.content(b.unwrap_or(&empty)).path(path).is_err()
+        || ours.content(o).path(path).is_err()
+        || theirs.content(t).path(path).is_err()
+    {
+        return Err(whole_file(path, b, o, t));
+    }
     // `git2::merge_file` does not initialize libgit2 itself (it fails with
     // "no error" before any other git2 call in the process); hashing the
     // base initializes it.
