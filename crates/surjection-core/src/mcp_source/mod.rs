@@ -1913,7 +1913,9 @@ fn updated_server(stored: &Server, draft: &Draft) -> Server {
     server.body.os = draft.server.body.os.clone();
     rename_id(&mut server, &draft.server.id, &stored.id);
     keep_aliases(&mut server, stored, &draft.inputs);
-    if draft.provenance().kind == ServerSourceKind::Local
+    let source = draft.provenance();
+    if source.kind == ServerSourceKind::Local
+        && source.converter == "python"
         && only_adds_frozen(&stored.body.args, &server.body.args)
     {
         server.body.args.clone_from(&stored.body.args);
