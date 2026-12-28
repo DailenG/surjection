@@ -14,6 +14,8 @@ command keeps working.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-27
+
 ### Added
 
 - **From Git or folder** and `surject server add --from` now propose Python
@@ -1245,7 +1247,8 @@ Tagged but never published: both release runs failed before publishing
 anything (0.1.1 at the Linux `.deb` check). The tags are protected, so the
 first published release is 0.1.2.
 
-[Unreleased]: https://github.com/DailenG/surjection/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/DailenG/surjection/compare/v1.7.2...HEAD
+[1.7.2]: https://github.com/DailenG/surjection/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/DailenG/surjection/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/DailenG/surjection/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/DailenG/surjection/compare/v1.5.0...v1.6.0
